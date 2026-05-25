@@ -1,4218 +1,772 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Running From Police - Chase Game</title>
-    <style>
-        /* ==========================================
-           GLOBAL STYLES
-           ========================================== */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            overflow: hidden;
-            background: #000;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            user-select: none;
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-        }
-
-        /* ==========================================
-           CANVAS STYLES
-           ========================================== */
-        canvas {
-            display: block;
-            position: absolute;
-            top: 0;
-            left: 0;
-        }
-
-        /* ==========================================
-           UI OVERLAY STYLES
-           ========================================== */
-        #gameUI {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        /* ==========================================
-           HUD STYLES
-           ========================================== */
-        #hud {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            right: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            pointer-events: none;
-        }
-
-        .hud-left, .hud-right, .hud-center {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .hud-center {
-            align-items: center;
-        }
-
-        .hud-item {
-            background: rgba(0, 0, 0, 0.7);
-            color: #fff;
-            padding: 8px 15px;
-            border-radius: 5px;
-            font-size: 16px;
-            font-weight: bold;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-
-        .hud-item.score {
-            color: #ffd700;
-            font-size: 20px;
-        }
-
-        .hud-item.wanted {
-            color: #ff4444;
-            border-color: #ff4444;
-        }
-
-        .hud-item.speed {
-            color: #44ff44;
-        }
-
-        .hud-item.combo {
-            color: #ff44ff;
-            animation: pulse 0.5s ease-in-out infinite alternate;
-        }
-
-        /* ==========================================
-           STAMINA BAR STYLES
-           ========================================== */
-        .stamina-container {
-            width: 200px;
-            height: 20px;
-            background: rgba(0,0,0,0.7);
-            border-radius: 10px;
-            border: 1px solid rgba(255,255,255,0.3);
-            overflow: hidden;
-        }
-
-        .stamina-bar {
-            height: 100%;
-            background: linear-gradient(90deg, #ff4444, #ffaa00, #44ff44);
-            border-radius: 10px;
-            transition: width 0.1s ease;
-        }
-
-        /* ==========================================
-           BOOST BAR STYLES
-           ========================================== */
-        .boost-container {
-            width: 200px;
-            height: 15px;
-            background: rgba(0,0,0,0.7);
-            border-radius: 8px;
-            border: 1px solid rgba(0,150,255,0.5);
-            overflow: hidden;
-        }
-
-        .boost-bar {
-            height: 100%;
-            background: linear-gradient(90deg, #0066ff, #00ccff, #00ffff);
-            border-radius: 8px;
-            transition: width 0.1s ease;
-        }
-
-        /* ==========================================
-           MENU SCREEN STYLES
-           ========================================== */
-        #menuScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            z-index: 100;
-            pointer-events: all;
-        }
-
-        #menuScreen h1 {
-            font-size: 72px;
-            color: #ff4444;
-            text-shadow: 
-                0 0 10px #ff0000,
-                0 0 20px #ff0000,
-                0 0 40px #ff0000,
-                0 0 80px #ff0000,
-                3px 3px 0px #000;
-            margin-bottom: 10px;
-            animation: titleGlow 2s ease-in-out infinite alternate;
-            text-align: center;
-            letter-spacing: 5px;
-        }
-
-        #menuScreen h2 {
-            font-size: 28px;
-            color: #4488ff;
-            text-shadow: 0 0 10px #0044ff;
-            margin-bottom: 40px;
-            text-align: center;
-        }
-
-        .menu-btn {
-            padding: 15px 50px;
-            font-size: 24px;
-            font-weight: bold;
-            border: 2px solid #ff4444;
-            background: rgba(255, 68, 68, 0.2);
-            color: #ff4444;
-            border-radius: 10px;
-            cursor: pointer;
-            margin: 10px;
-            transition: all 0.3s ease;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            pointer-events: all;
-        }
-
-        .menu-btn:hover {
-            background: rgba(255, 68, 68, 0.5);
-            transform: scale(1.05);
-            box-shadow: 0 0 20px rgba(255, 68, 68, 0.5);
-        }
-
-        .menu-btn.secondary {
-            border-color: #4488ff;
-            background: rgba(68, 136, 255, 0.2);
-            color: #4488ff;
-            font-size: 18px;
-            padding: 10px 30px;
-        }
-
-        .menu-btn.secondary:hover {
-            background: rgba(68, 136, 255, 0.5);
-            box-shadow: 0 0 20px rgba(68, 136, 255, 0.5);
-        }
-
-        /* ==========================================
-           CONTROLS INFO STYLES
-           ========================================== */
-        .controls-info {
-            margin-top: 30px;
-            text-align: center;
-            color: #aaa;
-            font-size: 14px;
-            line-height: 2;
-        }
-
-        .controls-info span {
-            display: inline-block;
-            background: rgba(255,255,255,0.15);
-            padding: 3px 10px;
-            border-radius: 4px;
-            margin: 0 3px;
-            color: #fff;
-            font-weight: bold;
-            border: 1px solid rgba(255,255,255,0.3);
-        }
-
-        /* ==========================================
-           GAME OVER SCREEN STYLES
-           ========================================== */
-        #gameOverScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: rgba(0, 0, 0, 0.85);
-            z-index: 100;
-            pointer-events: all;
-        }
-
-        #gameOverScreen h1 {
-            font-size: 64px;
-            color: #ff4444;
-            text-shadow: 0 0 20px #ff0000;
-            margin-bottom: 20px;
-        }
-
-        .game-over-stats {
-            background: rgba(255,255,255,0.1);
-            padding: 20px 40px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            text-align: center;
-        }
-
-        .game-over-stats p {
-            color: #fff;
-            font-size: 20px;
-            margin: 8px 0;
-        }
-
-        .game-over-stats .final-score {
-            color: #ffd700;
-            font-size: 36px;
-            font-weight: bold;
-        }
-
-        .game-over-stats .high-score {
-            color: #ff44ff;
-            font-size: 18px;
-        }
-
-        /* ==========================================
-           PAUSE SCREEN STYLES
-           ========================================== */
-        #pauseScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: rgba(0, 0, 0, 0.7);
-            z-index: 100;
-            pointer-events: all;
-        }
-
-        #pauseScreen h1 {
-            font-size: 48px;
-            color: #fff;
-            margin-bottom: 30px;
-        }
-
-        /* ==========================================
-           SHOP SCREEN STYLES
-           ========================================== */
-        #shopScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            z-index: 100;
-            pointer-events: all;
-        }
-
-        #shopScreen h1 {
-            font-size: 48px;
-            color: #ffd700;
-            text-shadow: 0 0 20px #ffaa00;
-            margin-bottom: 20px;
-        }
-
-        .shop-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-            max-width: 700px;
-            padding: 20px;
-        }
-
-        .shop-item {
-            background: rgba(255,255,255,0.1);
-            border: 2px solid rgba(255,255,255,0.2);
-            border-radius: 10px;
-            padding: 15px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            pointer-events: all;
-        }
-
-        .shop-item:hover {
-            background: rgba(255,255,255,0.2);
-            transform: scale(1.05);
-        }
-
-        .shop-item.owned {
-            border-color: #44ff44;
-            background: rgba(68, 255, 68, 0.1);
-        }
-
-        .shop-item.selected {
-            border-color: #ffd700;
-            background: rgba(255, 215, 0, 0.2);
-            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
-        }
-
-        .shop-item h3 {
-            color: #fff;
-            margin-bottom: 5px;
-            font-size: 16px;
-        }
-
-        .shop-item p {
-            color: #aaa;
-            font-size: 12px;
-            margin-bottom: 8px;
-        }
-
-        .shop-item .price {
-            color: #ffd700;
-            font-weight: bold;
-            font-size: 14px;
-        }
-
-        .shop-item .price.free {
-            color: #44ff44;
-        }
-
-        .shop-coins {
-            color: #ffd700;
-            font-size: 20px;
-            margin-bottom: 15px;
-        }
-
-        /* ==========================================
-           HOW TO PLAY SCREEN
-           ========================================== */
-        #howToScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            z-index: 100;
-            pointer-events: all;
-            overflow-y: auto;
-        }
-
-        #howToScreen h1 {
-            font-size: 42px;
-            color: #4488ff;
-            text-shadow: 0 0 15px #0044ff;
-            margin-bottom: 20px;
-        }
-
-        .how-to-content {
-            max-width: 600px;
-            color: #ccc;
-            font-size: 16px;
-            line-height: 1.8;
-            padding: 20px;
-        }
-
-        .how-to-content h3 {
-            color: #ff4444;
-            margin-top: 15px;
-            margin-bottom: 5px;
-        }
-
-        /* ==========================================
-           MINIMAP STYLES
-           ========================================== */
-        #minimap {
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-            width: 180px;
-            height: 180px;
-            border: 2px solid rgba(255,255,255,0.3);
-            border-radius: 10px;
-            background: rgba(0,0,0,0.6);
-            pointer-events: none;
-        }
-
-        /* ==========================================
-           NOTIFICATION STYLES
-           ========================================== */
-        .notification {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: #fff;
-            font-size: 36px;
-            font-weight: bold;
-            text-shadow: 0 0 20px rgba(255,255,255,0.5);
-            pointer-events: none;
-            opacity: 0;
-            transition: all 0.5s ease;
-        }
-
-        .notification.show {
-            opacity: 1;
-            animation: notifyAnim 1.5s ease forwards;
-        }
-
-        /* ==========================================
-           MOBILE CONTROLS
-           ========================================== */
-        #mobileControls {
-            display: none;
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            height: 200px;
-            pointer-events: none;
-            z-index: 50;
-        }
-
-        .mobile-joystick {
-            position: absolute;
-            bottom: 30px;
-            left: 30px;
-            width: 120px;
-            height: 120px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.15);
-            border: 2px solid rgba(255,255,255,0.3);
-            pointer-events: all;
-        }
-
-        .mobile-joystick-inner {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.4);
-        }
-
-        .mobile-btn {
-            position: absolute;
-            bottom: 30px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            border: 2px solid rgba(255,255,255,0.4);
-            background: rgba(255,255,255,0.15);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            color: #fff;
-            font-size: 12px;
-            font-weight: bold;
-            pointer-events: all;
-        }
-
-        .mobile-btn.jump-btn {
-            right: 100px;
-            background: rgba(68, 255, 68, 0.2);
-            border-color: rgba(68, 255, 68, 0.5);
-        }
-
-        .mobile-btn.slide-btn {
-            right: 30px;
-            background: rgba(68, 136, 255, 0.2);
-            border-color: rgba(68, 136, 255, 0.5);
-        }
-
-        .mobile-btn.boost-btn {
-            right: 170px;
-            background: rgba(255, 68, 255, 0.2);
-            border-color: rgba(255, 68, 255, 0.5);
-        }
-
-        /* ==========================================
-           ANIMATIONS
-           ========================================== */
-        @keyframes titleGlow {
-            from {
-                text-shadow: 
-                    0 0 10px #ff0000,
-                    0 0 20px #ff0000,
-                    0 0 40px #ff0000,
-                    3px 3px 0px #000;
-            }
-            to {
-                text-shadow: 
-                    0 0 20px #ff0000,
-                    0 0 40px #ff0000,
-                    0 0 80px #ff0000,
-                    0 0 120px #ff0000,
-                    3px 3px 0px #000;
-            }
-        }
-
-        @keyframes pulse {
-            from { opacity: 0.7; }
-            to { opacity: 1; }
-        }
-
-        @keyframes notifyAnim {
-            0% {
-                opacity: 0;
-                transform: translate(-50%, -50%) scale(0.5);
-            }
-            30% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1.2);
-            }
-            70% {
-                opacity: 1;
-                transform: translate(-50%, -60%) scale(1);
-            }
-            100% {
-                opacity: 0;
-                transform: translate(-50%, -100%) scale(0.8);
-            }
-        }
-
-        @keyframes flashRed {
-            0%, 100% { border-color: transparent; }
-            50% { border-color: #ff0000; }
-        }
-
-        #gameCanvas.flash {
-            border: 4px solid #ff0000;
-            animation: flashRed 0.3s ease;
-        }
-
-        /* ==========================================
-           RESPONSIVE STYLES
-           ========================================== */
-        @media (max-width: 768px) {
-            #menuScreen h1 {
-                font-size: 36px;
-            }
-            #menuScreen h2 {
-                font-size: 18px;
-            }
-            .menu-btn {
-                padding: 10px 30px;
-                font-size: 18px;
-            }
-            #mobileControls {
-                display: block;
-            }
-            .hud-item {
-                font-size: 12px;
-                padding: 5px 8px;
-            }
-            .stamina-container, .boost-container {
-                width: 120px;
-            }
-            .shop-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        /* ==========================================
-           LEVEL SELECT STYLES
-           ========================================== */
-        #levelScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            z-index: 100;
-            pointer-events: all;
-        }
-
-        #levelScreen h1 {
-            font-size: 42px;
-            color: #44ff44;
-            text-shadow: 0 0 15px #00aa00;
-            margin-bottom: 30px;
-        }
-
-        .level-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-            max-width: 600px;
-        }
-
-        .level-item {
-            background: rgba(255,255,255,0.1);
-            border: 2px solid rgba(255,255,255,0.2);
-            border-radius: 10px;
-            padding: 20px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            pointer-events: all;
-            min-width: 150px;
-        }
-
-        .level-item:hover {
-            background: rgba(255,255,255,0.2);
-            transform: scale(1.05);
-        }
-
-        .level-item.locked {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .level-item h3 {
-            color: #fff;
-            font-size: 18px;
-            margin-bottom: 5px;
-        }
-
-        .level-item p {
-            color: #aaa;
-            font-size: 12px;
-        }
-
-        /* ==========================================
-           SETTINGS SCREEN
-           ========================================== */
-        #settingsScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            z-index: 100;
-            pointer-events: all;
-        }
-
-        #settingsScreen h1 {
-            font-size: 42px;
-            color: #aaaaff;
-            margin-bottom: 30px;
-        }
-
-        .settings-group {
-            margin: 10px 0;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .settings-group label {
-            color: #fff;
-            font-size: 18px;
-            min-width: 150px;
-        }
-
-        .settings-group input[type="range"] {
-            width: 200px;
-            pointer-events: all;
-        }
-
-        .settings-group .toggle {
-            width: 50px;
-            height: 26px;
-            border-radius: 13px;
-            background: #555;
-            position: relative;
-            cursor: pointer;
-            pointer-events: all;
-            transition: background 0.3s;
-        }
-
-        .settings-group .toggle.on {
-            background: #44ff44;
-        }
-
-        .settings-group .toggle::after {
-            content: '';
-            position: absolute;
-            top: 3px;
-            left: 3px;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            background: #fff;
-            transition: left 0.3s;
-        }
-
-        .settings-group .toggle.on::after {
-            left: 27px;
-        }
-
-        /* ==========================================
-           ACHIEVEMENT POPUP
-           ========================================== */
-        .achievement-popup {
-            position: absolute;
-            top: -80px;
-            right: 10px;
-            background: linear-gradient(135deg, rgba(255,215,0,0.3), rgba(255,140,0,0.3));
-            border: 2px solid #ffd700;
-            border-radius: 10px;
-            padding: 15px 20px;
-            color: #fff;
-            pointer-events: none;
-            transition: top 0.5s ease;
-            z-index: 200;
-        }
-
-        .achievement-popup.show {
-            top: 60px;
-        }
-
-        .achievement-popup h4 {
-            color: #ffd700;
-            font-size: 14px;
-            margin-bottom: 3px;
-        }
-
-        .achievement-popup p {
-            font-size: 16px;
-            font-weight: bold;
-        }
-
-        /* ==========================================
-           WEATHER INDICATOR
-           ========================================== */
-        .weather-indicator {
-            position: absolute;
-            top: 10px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0,0,0,0.5);
-            color: #fff;
-            padding: 5px 15px;
-            border-radius: 15px;
-            font-size: 14px;
-            pointer-events: none;
-        }
-
-        /* ==========================================
-           POWER-UP INDICATOR
-           ========================================== */
-        .powerup-active {
-            position: absolute;
-            bottom: 200px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 10px;
-            pointer-events: none;
-        }
-
-        .powerup-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 8px;
-            border: 2px solid #fff;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 20px;
-            animation: pulse 1s ease-in-out infinite alternate;
-        }
-
-        /* ==========================================
-           TRAIL EFFECT OVERLAY
-           ========================================== */
-        .vignette {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.4) 100%);
-            z-index: 5;
-        }
-
-        /* ==========================================
-           LOADING SCREEN
-           ========================================== */
-        #loadingScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            background: #000;
-            z-index: 1000;
-        }
-
-        #loadingScreen h2 {
-            color: #fff;
-            margin-bottom: 20px;
-        }
-
-        .loading-bar-container {
-            width: 300px;
-            height: 10px;
-            background: #333;
-            border-radius: 5px;
-            overflow: hidden;
-        }
-
-        .loading-bar-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #ff4444, #ffd700);
-            border-radius: 5px;
-            transition: width 0.3s ease;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Arena Runner</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { overflow: hidden; background: #000; font-family: Arial, sans-serif; }
+canvas { display: block; width: 100vw; height: 100vh; }
+#ui {
+  position: fixed; top: 20px; left: 20px; color: #0ff; font-size: 18px;
+  text-shadow: 0 0 10px #0ff; z-index: 10; pointer-events: none;
+}
+#crosshair {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 20px; height: 20px; z-index: 10; pointer-events: none;
+}
+#crosshair::before, #crosshair::after {
+  content: ''; position: absolute; background: rgba(0,255,255,0.8);
+}
+#crosshair::before { width: 2px; height: 20px; left: 9px; top: 0; }
+#crosshair::after { width: 20px; height: 2px; left: 0; top: 9px; }
+#startScreen {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(ellipse at center, #1a0a2e 0%, #000 70%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 100;
+}
+#startScreen h1 {
+  font-size: 60px; color: #0ff; text-shadow: 0 0 30px #0ff, 0 0 60px #08f;
+  margin-bottom: 20px; letter-spacing: 5px;
+}
+#startScreen p { color: #8af; font-size: 16px; margin: 5px 0; }
+#startBtn {
+  margin-top: 30px; padding: 15px 50px; font-size: 22px; background: transparent;
+  color: #0ff; border: 2px solid #0ff; cursor: pointer; letter-spacing: 3px;
+  transition: all 0.3s; text-transform: uppercase;
+}
+#startBtn:hover { background: #0ff; color: #000; box-shadow: 0 0 30px #0ff; }
+#gameOver {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.85); display: none; flex-direction: column;
+  align-items: center; justify-content: center; z-index: 100;
+}
+#gameOver h2 { font-size: 50px; color: #f44; text-shadow: 0 0 20px #f44; }
+#gameOver p { color: #fff; font-size: 24px; margin: 15px 0; }
+#restartBtn {
+  margin-top: 20px; padding: 12px 40px; font-size: 20px; background: transparent;
+  color: #0ff; border: 2px solid #0ff; cursor: pointer; letter-spacing: 2px;
+}
+#restartBtn:hover { background: #0ff; color: #000; }
+</style>
 </head>
 <body>
-    <!-- ==========================================
-         LOADING SCREEN
-         ========================================== -->
-    <div id="loadingScreen">
-        <h2>Loading...</h2>
-        <div class="loading-bar-container">
-            <div class="loading-bar-fill" id="loadingBar"></div>
-        </div>
-    </div>
-
-    <!-- ==========================================
-         GAME CANVAS
-         ========================================== -->
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- ==========================================
-         VIGNETTE OVERLAY
-         ========================================== -->
-    <div class="vignette" id="vignette"></div>
-
-    <!-- ==========================================
-         MENU SCREEN
-         ========================================== -->
-    <div id="menuScreen">
-        <h1>🚨 RUNNING FROM POLICE 🚨</h1>
-        <h2>⚡ The Great Chase ⚡</h2>
-        <button class="menu-btn" onclick="startGame()">▶ PLAY</button>
-        <button class="menu-btn secondary" onclick="showLevels()">🗺 LEVELS</button>
-        <button class="menu-btn secondary" onclick="showShop()">🛒 SHOP</button>
-        <button class="menu-btn secondary" onclick="showHowTo()">❓ HOW TO PLAY</button>
-        <button class="menu-btn secondary" onclick="showSettings()">⚙ SETTINGS</button>
-        <div class="controls-info">
-            <span>WASD</span> / <span>Arrow Keys</span> Move &nbsp;|&nbsp;
-            <span>SPACE</span> Jump &nbsp;|&nbsp;
-            <span>SHIFT</span> Sprint &nbsp;|&nbsp;
-            <span>C</span> Slide<br>
-            <span>E</span> Use Power-up &nbsp;|&nbsp;
-            <span>Q</span> Drop Obstacle &nbsp;|&nbsp;
-            <span>P</span> / <span>ESC</span> Pause
-        </div>
-    </div>
-
-    <!-- ==========================================
-         LEVEL SELECT SCREEN
-         ========================================== -->
-    <div id="levelScreen">
-        <h1>🗺 SELECT LEVEL</h1>
-        <div class="level-grid" id="levelGrid"></div>
-        <button class="menu-btn secondary" onclick="showMenu()" style="margin-top:20px;">← BACK</button>
-    </div>
-
-    <!-- ==========================================
-         SHOP SCREEN
-         ========================================== -->
-    <div id="shopScreen">
-        <h1>🛒 SHOP</h1>
-        <p class="shop-coins" id="shopCoins">Coins: 0</p>
-        <div class="shop-grid" id="shopGrid"></div>
-        <button class="menu-btn secondary" onclick="showMenu()" style="margin-top:20px;">← BACK</button>
-    </div>
-
-    <!-- ==========================================
-         HOW TO PLAY SCREEN
-         ========================================== -->
-    <div id="howToScreen">
-        <h1>❓ HOW TO PLAY</h1>
-        <div class="how-to-content">
-            <h3>🎯 Objective</h3>
-            <p>Run as far as possible while avoiding police officers, helicopters, and obstacles. Collect coins and power-ups to boost your score!</p>
-            <h3>🎮 Controls</h3>
-            <p>
-                <strong>WASD / Arrow Keys:</strong> Move your character<br>
-                <strong>SPACE:</strong> Jump over obstacles<br>
-                <strong>SHIFT:</strong> Sprint (uses stamina)<br>
-                <strong>C:</strong> Slide under barriers<br>
-                <strong>E:</strong> Use collected power-up<br>
-                <strong>Q:</strong> Drop obstacle behind you<br>
-                <strong>P / ESC:</strong> Pause game
-            </p>
-            <h3>⭐ Power-ups</h3>
-            <p>
-                🛡 <strong>Shield:</strong> Temporary invincibility<br>
-                ⚡ <strong>Speed Boost:</strong> Move faster<br>
-                🧲 <strong>Magnet:</strong> Attract nearby coins<br>
-                👻 <strong>Invisibility:</strong> Police can't see you<br>
-                💣 <strong>EMP:</strong> Stuns nearby police<br>
-                🕐 <strong>Slow Time:</strong> Slows everything down
-            </p>
-            <h3>⚠ Wanted Level</h3>
-            <p>Your wanted level increases over time. Higher wanted levels mean more police, faster pursuit, and helicopters!</p>
-            <h3>🏆 Scoring</h3>
-            <p>Score increases with distance, coins collected, near misses, and stunts. Build combos for multiplied points!</p>
-        </div>
-        <button class="menu-btn secondary" onclick="showMenu()" style="margin-top:20px;">← BACK</button>
-    </div>
-
-    <!-- ==========================================
-         SETTINGS SCREEN
-         ========================================== -->
-    <div id="settingsScreen">
-        <h1>⚙ SETTINGS</h1>
-        <div class="settings-group">
-            <label>Sound Effects</label>
-            <div class="toggle on" id="sfxToggle" onclick="toggleSFX()"></div>
-        </div>
-        <div class="settings-group">
-            <label>Music</label>
-            <div class="toggle on" id="musicToggle" onclick="toggleMusic()"></div>
-        </div>
-        <div class="settings-group">
-            <label>Particles</label>
-            <div class="toggle on" id="particlesToggle" onclick="toggleParticles()"></div>
-        </div>
-        <div class="settings-group">
-            <label>Screen Shake</label>
-            <div class="toggle on" id="shakeToggle" onclick="toggleShake()"></div>
-        </div>
-        <div class="settings-group">
-            <label>Difficulty</label>
-            <div style="display:flex;gap:10px;">
-                <button class="menu-btn secondary" onclick="setDifficulty('easy')" id="diffEasy">Easy</button>
-                <button class="menu-btn secondary" onclick="setDifficulty('normal')" id="diffNormal" style="border-color:#ffd700;color:#ffd700;">Normal</button>
-                <button class="menu-btn secondary" onclick="setDifficulty('hard')" id="diffHard">Hard</button>
-            </div>
-        </div>
-        <button class="menu-btn secondary" onclick="showMenu()" style="margin-top:30px;">← BACK</button>
-    </div>
-
-    <!-- ==========================================
-         GAME OVER SCREEN
-         ========================================== -->
-    <div id="gameOverScreen">
-        <h1>🚔 BUSTED! 🚔</h1>
-        <div class="game-over-stats">
-            <p class="final-score" id="finalScore">Score: 0</p>
-            <p id="finalDistance">Distance: 0m</p>
-            <p id="finalCoins">Coins: 0</p>
-            <p id="finalTime">Time: 0s</p>
-            <p id="finalCombo">Max Combo: 0x</p>
-            <p class="high-score" id="highScore">High Score: 0</p>
-            <p id="coinsEarned" style="color:#ffd700;margin-top:10px;">Coins Earned: +0</p>
-        </div>
-        <button class="menu-btn" onclick="startGame()">🔄 RETRY</button>
-        <button class="menu-btn secondary" onclick="showMenu()">🏠 MENU</button>
-    </div>
-
-    <!-- ==========================================
-         PAUSE SCREEN
-         ========================================== -->
-    <div id="pauseScreen">
-        <h1>⏸ PAUSED</h1>
-        <button class="menu-btn" onclick="resumeGame()">▶ RESUME</button>
-        <button class="menu-btn secondary" onclick="showMenu()">🏠 MENU</button>
-    </div>
-
-    <!-- ==========================================
-         ACHIEVEMENT POPUP
-         ========================================== -->
-    <div class="achievement-popup" id="achievementPopup">
-        <h4>🏆 ACHIEVEMENT</h4>
-        <p id="achievementText">-</p>
-    </div>
-
-    <!-- ==========================================
-         HUD
-         ========================================== -->
-    <div id="gameUI" style="display:none;">
-        <div id="hud">
-            <div class="hud-left">
-                <div class="hud-item score" id="scoreDisplay">Score: 0</div>
-                <div class="hud-item" id="distanceDisplay">Distance: 0m</div>
-                <div class="hud-item" id="coinDisplay">🪙 0</div>
-            </div>
-            <div class="hud-center">
-                <div class="hud-item wanted" id="wantedDisplay">⭐</div>
-                <div class="hud-item combo" id="comboDisplay" style="display:none;">1x COMBO</div>
-            </div>
-            <div class="hud-right">
-                <div class="hud-item speed" id="speedDisplay">Speed: 0</div>
-                <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;">
-                    <span style="color:#44ff44;font-size:11px;pointer-events:none;">STAMINA</span>
-                    <div class="stamina-container">
-                        <div class="stamina-bar" id="staminaBar" style="width:100%;"></div>
-                    </div>
-                    <span style="color:#00ccff;font-size:11px;pointer-events:none;">BOOST</span>
-                    <div class="boost-container">
-                        <div class="boost-bar" id="boostBar" style="width:100%;"></div>
-                    </div>
-                </div>
-                <div class="hud-item" id="powerupDisplay" style="display:none;">Power: None</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==========================================
-         MINIMAP CANVAS
-         ========================================== -->
-    <canvas id="minimap" width="180" height="180" style="display:none;"></canvas>
-
-    <!-- ==========================================
-         MOBILE CONTROLS
-         ========================================== -->
-    <div id="mobileControls">
-        <div class="mobile-joystick" id="joystick">
-            <div class="mobile-joystick-inner" id="joystickInner"></div>
-        </div>
-        <div class="mobile-btn jump-btn" id="jumpBtn">JUMP</div>
-        <div class="mobile-btn slide-btn" id="slideBtn">SLIDE</div>
-        <div class="mobile-btn boost-btn" id="boostBtn">BOOST</div>
-    </div>
-
-    <!-- ==========================================
-         MAIN GAME SCRIPT
-         ========================================== -->
-    <script>
-        // ==========================================
-        // GLOBAL VARIABLES & CONSTANTS
-        // ==========================================
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const minimapCanvas = document.getElementById('minimap');
-        const minimapCtx = minimapCanvas.getContext('2d');
-
-        // ==========================================
-        // CANVAS SIZING
-        // ==========================================
-        let W, H;
-        function resizeCanvas() {
-            W = window.innerWidth;
-            H = window.innerHeight;
-            canvas.width = W;
-            canvas.height = H;
-        }
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
-
-        // ==========================================
-        // GAME STATE
-        // ==========================================
-        let gameState = 'menu'; // menu, playing, paused, gameover
-        let gameTime = 0;
-        let deltaTime = 0;
-        let lastTime = 0;
-        let score = 0;
-        let distance = 0;
-        let totalCoins = 0;
-        let sessionCoins = 0;
-        let highScore = parseInt(localStorage.getItem('highScore') || '0');
-        let savedCoins = parseInt(localStorage.getItem('totalCoins') || '0');
-        let combo = 0;
-        let comboTimer = 0;
-        let maxCombo = 0;
-        let wantedLevel = 1;
-        let wantedTimer = 0;
-        let frameCount = 0;
-        let selectedLevel = 0;
-        let cameraShakeX = 0;
-        let cameraShakeY = 0;
-        let cameraShakeIntensity = 0;
-        let screenFlashAlpha = 0;
-        let screenFlashColor = '#ff0000';
-        let slowMotionFactor = 1;
-        let slowMotionTimer = 0;
-
-        // ==========================================
-        // SETTINGS
-        // ==========================================
-        let settings = {
-            sfx: true,
-            music: true,
-            particles: true,
-            screenShake: true,
-            difficulty: 'normal'
-        };
-
-        // ==========================================
-        // DIFFICULTY MULTIPLIERS
-        // ==========================================
-        const difficultySettings = {
-            easy: { policeSpeed: 0.7, spawnRate: 0.7, scoreMultiplier: 0.8, staminaDrain: 0.7 },
-            normal: { policeSpeed: 1.0, spawnRate: 1.0, scoreMultiplier: 1.0, staminaDrain: 1.0 },
-            hard: { policeSpeed: 1.4, spawnRate: 1.5, scoreMultiplier: 1.5, staminaDrain: 1.3 }
-        };
-
-        function getDifficulty() {
-            return difficultySettings[settings.difficulty];
-        }
-
-        // ==========================================
-        // LEVEL DEFINITIONS
-        // ==========================================
-        const levels = [
-            {
-                name: 'Downtown',
-                description: 'City streets',
-                unlocked: true,
-                bgColor1: '#1a1a2e',
-                bgColor2: '#16213e',
-                groundColor: '#333',
-                roadColor: '#444',
-                buildingColors: ['#2a2a4a', '#3a3a5a', '#1a1a3a', '#252545'],
-                obstacleFreq: 1.0,
-                policeFreq: 1.0,
-                coinFreq: 1.0,
-                weather: 'clear'
-            },
-            {
-                name: 'Highway',
-                description: 'Fast pursuit',
-                unlocked: true,
-                bgColor1: '#0a1628',
-                bgColor2: '#0f2040',
-                groundColor: '#2a2a2a',
-                roadColor: '#3a3a3a',
-                buildingColors: ['#1a2a1a', '#2a3a2a', '#0a1a0a'],
-                obstacleFreq: 0.7,
-                policeFreq: 1.3,
-                coinFreq: 1.2,
-                weather: 'clear'
-            },
-            {
-                name: 'Rainy Alley',
-                description: 'Slippery streets',
-                unlocked: true,
-                bgColor1: '#0a0a1e',
-                bgColor2: '#101030',
-                groundColor: '#252530',
-                roadColor: '#353540',
-                buildingColors: ['#1a1a2a', '#252535', '#151525'],
-                obstacleFreq: 1.3,
-                policeFreq: 0.9,
-                coinFreq: 0.8,
-                weather: 'rain'
-            },
-            {
-                name: 'Sunset Strip',
-                description: 'Golden hour',
-                unlocked: false,
-                unlockScore: 5000,
-                bgColor1: '#3a1a00',
-                bgColor2: '#5a2a00',
-                groundColor: '#4a3020',
-                roadColor: '#5a4030',
-                buildingColors: ['#4a2a1a', '#5a3a2a', '#3a1a0a'],
-                obstacleFreq: 1.1,
-                policeFreq: 1.1,
-                coinFreq: 1.3,
-                weather: 'sunset'
-            },
-            {
-                name: 'Snowstorm',
-                description: 'Frozen chase',
-                unlocked: false,
-                unlockScore: 10000,
-                bgColor1: '#1a2a3a',
-                bgColor2: '#2a3a4a',
-                groundColor: '#ccddee',
-                roadColor: '#99aabb',
-                buildingColors: ['#aabbcc', '#8899aa', '#bbccdd'],
-                obstacleFreq: 1.2,
-                policeFreq: 1.0,
-                coinFreq: 0.7,
-                weather: 'snow'
-            },
-            {
-                name: 'Neon City',
-                description: 'Cyberpunk chase',
-                unlocked: false,
-                unlockScore: 20000,
-                bgColor1: '#0a001a',
-                bgColor2: '#1a0030',
-                groundColor: '#1a0a2a',
-                roadColor: '#2a1a3a',
-                buildingColors: ['#2a0a4a', '#0a2a4a', '#4a0a2a', '#0a4a2a'],
-                obstacleFreq: 1.4,
-                policeFreq: 1.3,
-                coinFreq: 1.5,
-                weather: 'neon'
-            }
-        ];
-
-        // ==========================================
-        // SHOP ITEMS
-        // ==========================================
-        const shopItems = [
-            { id: 'skin_default', name: 'Default Runner', desc: 'Basic character', price: 0, type: 'skin', color: '#ff6644', owned: true, selected: true },
-            { id: 'skin_ninja', name: 'Ninja', desc: 'Silent and swift', price: 500, type: 'skin', color: '#222222', owned: false, selected: false },
-            { id: 'skin_punk', name: 'Punk', desc: 'Rebellious style', price: 800, type: 'skin', color: '#ff00ff', owned: false, selected: false },
-            { id: 'skin_ghost', name: 'Ghost', desc: 'Ethereal runner', price: 1200, type: 'skin', color: '#aaccff', owned: false, selected: false },
-            { id: 'skin_robot', name: 'Robot', desc: 'Chrome plated', price: 2000, type: 'skin', color: '#88aacc', owned: false, selected: false },
-            { id: 'skin_gold', name: 'Gold Runner', desc: 'Bling bling', price: 5000, type: 'skin', color: '#ffd700', owned: false, selected: false },
-            { id: 'boost_stamina', name: 'Stamina+', desc: '+20% stamina', price: 1000, type: 'upgrade', owned: false },
-            { id: 'boost_speed', name: 'Speed+', desc: '+10% speed', price: 1500, type: 'upgrade', owned: false },
-            { id: 'boost_magnet', name: 'Coin Magnet+', desc: '+30% range', price: 2000, type: 'upgrade', owned: false }
-        ];
-
-        function loadShopData() {
-            const saved = localStorage.getItem('shopData');
-            if (saved) {
-                const data = JSON.parse(saved);
-                data.forEach(s => {
-                    const item = shopItems.find(i => i.id === s.id);
-                    if (item) {
-                        item.owned = s.owned;
-                        item.selected = s.selected;
-                    }
-                });
-            }
-        }
-
-        function saveShopData() {
-            const data = shopItems.map(i => ({ id: i.id, owned: i.owned, selected: i.selected }));
-            localStorage.setItem('shopData', JSON.stringify(data));
-        }
-
-        function getSelectedSkin() {
-            return shopItems.find(i => i.type === 'skin' && i.selected) || shopItems[0];
-        }
-
-        function hasUpgrade(id) {
-            const item = shopItems.find(i => i.id === id);
-            return item && item.owned;
-        }
-
-        // ==========================================
-        // ACHIEVEMENTS
-        // ==========================================
-        const achievements = [
-            { id: 'first_run', name: 'First Steps', desc: 'Run 100m', check: () => distance >= 100, unlocked: false },
-            { id: 'marathon', name: 'Marathon Runner', desc: 'Run 1000m', check: () => distance >= 1000, unlocked: false },
-            { id: 'coin_collector', name: 'Coin Collector', desc: 'Collect 50 coins', check: () => sessionCoins >= 50, unlocked: false },
-            { id: 'combo_master', name: 'Combo Master', desc: '10x combo', check: () => maxCombo >= 10, unlocked: false },
-            { id: 'wanted_5', name: 'Most Wanted', desc: 'Reach 5 stars', check: () => wantedLevel >= 5, unlocked: false },
-            { id: 'score_10k', name: 'Score Master', desc: 'Score 10000', check: () => score >= 10000, unlocked: false },
-            { id: 'survivor', name: 'Survivor', desc: 'Survive 60 seconds', check: () => gameTime >= 60, unlocked: false },
-            { id: 'speed_demon', name: 'Speed Demon', desc: 'Reach max speed', check: () => player.speed >= player.maxSpeed * 1.5, unlocked: false },
-            { id: 'near_miss_10', name: 'Close Call', desc: '10 near misses', check: () => nearMissCount >= 10, unlocked: false }
-        ];
-
-        let nearMissCount = 0;
-        let achievementQueue = [];
-
-        function loadAchievements() {
-            const saved = localStorage.getItem('achievements');
-            if (saved) {
-                const data = JSON.parse(saved);
-                data.forEach(a => {
-                    const ach = achievements.find(x => x.id === a.id);
-                    if (ach) ach.unlocked = a.unlocked;
-                });
-            }
-        }
-
-        function saveAchievements() {
-            localStorage.setItem('achievements', JSON.stringify(achievements.map(a => ({ id: a.id, unlocked: a.unlocked }))));
-        }
-
-        function checkAchievements() {
-            achievements.forEach(a => {
-                if (!a.unlocked && a.check()) {
-                    a.unlocked = true;
-                    achievementQueue.push(a.name + ': ' + a.desc);
-                    saveAchievements();
-                }
-            });
-        }
-
-        function showAchievementPopup() {
-            if (achievementQueue.length > 0) {
-                const text = achievementQueue.shift();
-                const popup = document.getElementById('achievementPopup');
-                document.getElementById('achievementText').textContent = text;
-                popup.classList.add('show');
-                setTimeout(() => popup.classList.remove('show'), 3000);
-            }
-        }
-
-        // ==========================================
-        // AUDIO SYSTEM (Web Audio API - Procedural)
-        // ==========================================
-        let audioCtx = null;
-        let masterGain = null;
-
-        function initAudio() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                masterGain = audioCtx.createGain();
-                masterGain.connect(audioCtx.destination);
-                masterGain.gain.value = 0.3;
-            }
-        }
-
-        function playTone(freq, duration, type = 'square', volume = 0.2) {
-            if (!settings.sfx || !audioCtx) return;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain);
-            gain.connect(masterGain);
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-            osc.start(audioCtx.currentTime);
-            osc.stop(audioCtx.currentTime + duration);
-        }
-
-        function playCoinSound() { playTone(880, 0.1, 'sine', 0.15); setTimeout(() => playTone(1100, 0.1, 'sine', 0.12), 50); }
-        function playJumpSound() { playTone(300, 0.15, 'square', 0.1); playTone(500, 0.1, 'square', 0.08); }
-        function playHitSound() { playTone(100, 0.3, 'sawtooth', 0.2); playTone(80, 0.4, 'square', 0.15); }
-        function playPowerupSound() { playTone(440, 0.1, 'sine', 0.15); setTimeout(() => playTone(660, 0.1, 'sine', 0.15), 80); setTimeout(() => playTone(880, 0.15, 'sine', 0.15), 160); }
-        function playSirenSound() { if (!audioCtx || !settings.sfx) return; const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.connect(gain); gain.connect(masterGain); osc.type = 'sine'; osc.frequency.setValueAtTime(600, audioCtx.currentTime); osc.frequency.linearRampToValueAtTime(900, audioCtx.currentTime + 0.3); osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.6); gain.gain.setValueAtTime(0.06, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6); osc.start(); osc.stop(audioCtx.currentTime + 0.6); }
-        function playSlideSound() { playTone(150, 0.2, 'sawtooth', 0.08); }
-        function playNearMissSound() { playTone(600, 0.05, 'sine', 0.1); setTimeout(() => playTone(800, 0.05, 'sine', 0.1), 30); }
-        function playComboSound(level) { const f = 400 + level * 50; playTone(f, 0.1, 'sine', 0.1); }
-        function playGameOverSound() { playTone(400, 0.2, 'square', 0.15); setTimeout(() => playTone(300, 0.2, 'square', 0.15), 150); setTimeout(() => playTone(200, 0.4, 'square', 0.15), 300); }
-
-        // ==========================================
-        // INPUT HANDLING
-        // ==========================================
-        const keys = {};
-        let touchJoystick = { active: false, dx: 0, dy: 0 };
-
-        window.addEventListener('keydown', (e) => {
-            keys[e.key.toLowerCase()] = true;
-            keys[e.code] = true;
-
-            if (e.key === 'p' || e.key === 'Escape') {
-                if (gameState === 'playing') pauseGame();
-                else if (gameState === 'paused') resumeGame();
-            }
-
-            if (gameState === 'playing') {
-                if (e.code === 'Space') {
-                    e.preventDefault();
-                    playerJump();
-                }
-                if (e.key.toLowerCase() === 'c') {
-                    playerSlide();
-                }
-                if (e.key.toLowerCase() === 'e') {
-                    usePowerup();
-                }
-                if (e.key.toLowerCase() === 'q') {
-                    dropObstacle();
-                }
-            }
-        });
-
-        window.addEventListener('keyup', (e) => {
-            keys[e.key.toLowerCase()] = false;
-            keys[e.code] = false;
-        });
-
-        // ==========================================
-        // MOBILE TOUCH CONTROLS
-        // ==========================================
-        const joystickEl = document.getElementById('joystick');
-        const joystickInner = document.getElementById('joystickInner');
-
-        if (joystickEl) {
-            joystickEl.addEventListener('touchstart', (e) => {
-                e.preventDefault();
-                touchJoystick.active = true;
-            });
-            joystickEl.addEventListener('touchmove', (e) => {
-                e.preventDefault();
-                const touch = e.touches[0];
-                const rect = joystickEl.getBoundingClientRect();
-                const cx = rect.left + rect.width / 2;
-                const cy = rect.top + rect.height / 2;
-                let dx = touch.clientX - cx;
-                let dy = touch.clientY - cy;
-                const maxDist = rect.width / 2 - 25;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist > maxDist) {
-                    dx = dx / dist * maxDist;
-                    dy = dy / dist * maxDist;
-                }
-                touchJoystick.dx = dx / maxDist;
-                touchJoystick.dy = dy / maxDist;
-                joystickInner.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-            });
-            joystickEl.addEventListener('touchend', () => {
-                touchJoystick.active = false;
-                touchJoystick.dx = 0;
-                touchJoystick.dy = 0;
-                joystickInner.style.transform = 'translate(-50%, -50%)';
-            });
-        }
-
-        const jumpBtn = document.getElementById('jumpBtn');
-        const slideBtn = document.getElementById('slideBtn');
-        const boostBtn = document.getElementById('boostBtn');
-
-        if (jumpBtn) jumpBtn.addEventListener('touchstart', (e) => { e.preventDefault(); playerJump(); });
-        if (slideBtn) slideBtn.addEventListener('touchstart', (e) => { e.preventDefault(); playerSlide(); });
-        if (boostBtn) boostBtn.addEventListener('touchstart', (e) => { e.preventDefault(); keys['shift'] = true; });
-        if (boostBtn) boostBtn.addEventListener('touchend', () => { keys['shift'] = false; });
-
-        // ==========================================
-        // PLAYER OBJECT
-        // ==========================================
-        const player = {
-            x: 0,
-            y: 0,
-            z: 0, // vertical position for jumping
-            width: 30,
-            height: 50,
-            speed: 0,
-            maxSpeed: 5,
-            acceleration: 0.3,
-            deceleration: 0.15,
-            vx: 0,
-            vy: 0,
-            vz: 0,
-            isJumping: false,
-            isSliding: false,
-            slideTimer: 0,
-            slideDuration: 30,
-            stamina: 100,
-            maxStamina: 100,
-            staminaDrain: 0.5,
-            staminaRegen: 0.3,
-            isSprinting: false,
-            boost: 100,
-            maxBoost: 100,
-            boostDrain: 1,
-            boostRegen: 0.2,
-            hp: 3,
-            maxHP: 3,
-            invincible: false,
-            invincibleTimer: 0,
-            invisible: false,
-            invisibleTimer: 0,
-            magnetRange: 100,
-            hasMagnet: false,
-            magnetTimer: 0,
-            hasSpeedBoost: false,
-            speedBoostTimer: 0,
-            heldPowerup: null,
-            droppedObstacles: 0,
-            maxDroppedObstacles: 3,
-            animFrame: 0,
-            animTimer: 0,
-            trail: [],
-            facing: 1, // 1 right, -1 left
-            color: '#ff6644',
-            lane: 1, // 0, 1, 2
-            groundY: 0,
-            rotation: 0,
-            stunned: false,
-            stunnedTimer: 0
-        };
-
-        // ==========================================
-        // CAMERA
-        // ==========================================
-        const camera = {
-            x: 0,
-            y: 0,
-            targetX: 0,
-            targetY: 0,
-            smoothing: 0.08,
-            zoom: 1
-        };
-
-        // ==========================================
-        // WORLD / MAP
-        // ==========================================
-        const world = {
-            scrollSpeed: 3,
-            baseScrollSpeed: 3,
-            maxScrollSpeed: 12,
-            scrollX: 0,
-            roadY: 0,
-            laneWidth: 80,
-            laneCount: 3,
-            roadWidth: 0,
-            groundLevel: 0
-        };
-
-        // ==========================================
-        // ENTITY ARRAYS
-        // ==========================================
-        let police = [];
-        let obstacles = [];
-        let coins = [];
-        let powerups = [];
-        let particles = [];
-        let buildings = [];
-        let clouds = [];
-        let weatherParticles = [];
-        let helicopters = [];
-        let streetLights = [];
-        let cars = [];
-        let droppedTraps = [];
-        let floatingTexts = [];
-        let sirenLights = [];
-
-        // ==========================================
-        // PARTICLE SYSTEM
-        // ==========================================
-        class Particle {
-            constructor(x, y, vx, vy, size, color, life, gravity = 0, fadeRate = null) {
-                this.x = x;
-                this.y = y;
-                this.vx = vx;
-                this.vy = vy;
-                this.size = size;
-                this.color = color;
-                this.life = life;
-                this.maxLife = life;
-                this.gravity = gravity;
-                this.fadeRate = fadeRate || (1 / life);
-                this.alpha = 1;
-                this.rotation = Math.random() * Math.PI * 2;
-                this.rotSpeed = (Math.random() - 0.5) * 0.2;
-            }
-            update() {
-                this.x += this.vx;
-                this.y += this.vy;
-                this.vy += this.gravity;
-                this.life--;
-                this.alpha = Math.max(0, this.life / this.maxLife);
-                this.rotation += this.rotSpeed;
-                this.size *= 0.98;
-                return this.life > 0 && this.alpha > 0;
-            }
-            draw(ctx) {
-                ctx.save();
-                ctx.globalAlpha = this.alpha;
-                ctx.translate(this.x, this.y);
-                ctx.rotate(this.rotation);
-                ctx.fillStyle = this.color;
-                ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
-                ctx.restore();
-            }
-        }
-
-        function spawnParticles(x, y, count, color, speedRange = 3, sizeRange = 5, lifeRange = 30) {
-            if (!settings.particles) return;
-            for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = Math.random() * speedRange;
-                particles.push(new Particle(
-                    x + (Math.random() - 0.5) * 10,
-                    y + (Math.random() - 0.5) * 10,
-                    Math.cos(angle) * speed,
-                    Math.sin(angle) * speed,
-                    Math.random() * sizeRange + 2,
-                    color,
-                    Math.random() * lifeRange + 10,
-                    0.05
-                ));
-            }
-        }
-
-        function spawnTrailParticle(x, y, color) {
-            if (!settings.particles) return;
-            particles.push(new Particle(
-                x + (Math.random() - 0.5) * 5,
-                y,
-                (Math.random() - 0.5) * 0.5,
-                -Math.random() * 0.5,
-                Math.random() * 4 + 2,
-                color,
-                20,
-                0
-            ));
-        }
-
-        // ==========================================
-        // FLOATING TEXT
-        // ==========================================
-        class FloatingText {
-            constructor(x, y, text, color, size = 18) {
-                this.x = x;
-                this.y = y;
-                this.text = text;
-                this.color = color;
-                this.size = size;
-                this.life = 60;
-                this.maxLife = 60;
-                this.vy = -2;
-            }
-            update() {
-                this.y += this.vy;
-                this.vy *= 0.95;
-                this.life--;
-                return this.life > 0;
-            }
-            draw(ctx) {
-                const alpha = this.life / this.maxLife;
-                ctx.save();
-                ctx.globalAlpha = alpha;
-                ctx.font = `bold ${this.size}px Arial`;
-                ctx.fillStyle = this.color;
-                ctx.textAlign = 'center';
-                ctx.fillText(this.text, this.x, this.y);
-                ctx.restore();
-            }
-        }
-
-        // ==========================================
-        // BUILDING GENERATOR
-        // ==========================================
-        class Building {
-            constructor(x, side) {
-                this.x = x;
-                this.side = side; // 'top' or 'bottom'
-                this.width = 60 + Math.random() * 80;
-                this.height = 80 + Math.random() * 200;
-                this.color = '#2a2a4a';
-                this.windows = [];
-                this.windowRows = Math.floor(this.height / 25);
-                this.windowCols = Math.floor(this.width / 20);
-                for (let r = 0; r < this.windowRows; r++) {
-                    for (let c = 0; c < this.windowCols; c++) {
-                        this.windows.push({
-                            on: Math.random() > 0.4,
-                            flicker: Math.random() > 0.9
-                        });
-                    }
-                }
-                this.hasAntenna = Math.random() > 0.7;
-                this.hasBillboard = Math.random() > 0.85;
-            }
-        }
-
-        // ==========================================
-        // POLICE OFFICER
-        // ==========================================
-        class PoliceOfficer {
-            constructor(x, y, type = 'foot') {
-                this.x = x;
-                this.y = y;
-                this.z = 0;
-                this.width = 28;
-                this.height = 48;
-                this.speed = 2.5 + Math.random() * 1.5;
-                this.baseSpeed = this.speed;
-                this.type = type; // 'foot', 'car', 'motorcycle'
-                this.animFrame = 0;
-                this.animTimer = 0;
-                this.active = true;
-                this.stunned = false;
-                this.stunnedTimer = 0;
-                this.sirenPhase = Math.random() * Math.PI * 2;
-                this.alertLevel = 0; // 0 = searching, 1 = chasing
-                this.detectionRange = 300;
-                this.chaseRange = 500;
-                this.patrolDir = Math.random() > 0.5 ? 1 : -1;
-                this.vx = 0;
-                this.vy = 0;
-
-                if (type === 'car') {
-                    this.width = 60;
-                    this.height = 35;
-                    this.speed = 4 + Math.random() * 2;
-                    this.baseSpeed = this.speed;
-                    this.detectionRange = 400;
-                }
-                if (type === 'motorcycle') {
-                    this.width = 40;
-                    this.height = 30;
-                    this.speed = 5 + Math.random() * 2;
-                    this.baseSpeed = this.speed;
-                    this.detectionRange = 350;
-                }
-            }
-            update(playerX, playerY, dt) {
-                if (this.stunned) {
-                    this.stunnedTimer -= dt;
-                    if (this.stunnedTimer <= 0) this.stunned = false;
-                    return;
-                }
-
-                const dx = playerX - this.x;
-                const dy = playerY - this.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                const diff = getDifficulty();
-
-                this.speed = this.baseSpeed * diff.policeSpeed * (1 + wantedLevel * 0.1);
-
-                if (player.invisible) {
-                    // patrol
-                    this.x += this.patrolDir * this.speed * 0.3 * dt;
-                    if (Math.random() < 0.01) this.patrolDir *= -1;
-                    this.alertLevel = 0;
-                } else if (dist < this.detectionRange) {
-                    this.alertLevel = 1;
-                    const angle = Math.atan2(dy, dx);
-                    this.vx = Math.cos(angle) * this.speed;
-                    this.vy = Math.sin(angle) * this.speed;
-                    this.x += this.vx * dt;
-                    this.y += this.vy * dt;
-                } else if (this.alertLevel === 1 && dist < this.chaseRange) {
-                    const angle = Math.atan2(dy, dx);
-                    this.vx = Math.cos(angle) * this.speed * 0.7;
-                    this.vy = Math.sin(angle) * this.speed * 0.7;
-                    this.x += this.vx * dt;
-                    this.y += this.vy * dt;
-                } else {
-                    this.alertLevel = 0;
-                    this.x += this.patrolDir * this.speed * 0.3 * dt;
-                    if (Math.random() < 0.005) this.patrolDir *= -1;
-                }
-
-                this.animTimer += dt;
-                if (this.animTimer >= 8) {
-                    this.animTimer = 0;
-                    this.animFrame = (this.animFrame + 1) % 4;
-                }
-                this.sirenPhase += 0.1 * dt;
-            }
-        }
-
-        // ==========================================
-        // HELICOPTER
-        // ==========================================
-        class Helicopter {
-            constructor(x, y) {
-                this.x = x;
-                this.y = y;
-                this.targetX = x;
-                this.targetY = y;
-                this.speed = 2;
-                this.rotorAngle = 0;
-                this.searchlightAngle = 0;
-                this.searchlightRange = 150;
-                this.active = true;
-                this.sirenPhase = 0;
-                this.spotlightOn = true;
-                this.width = 80;
-                this.height = 40;
-            }
-            update(playerX, playerY, dt) {
-                this.targetX = playerX + Math.sin(gameTime * 0.02) * 100;
-                this.targetY = playerY - 200 + Math.cos(gameTime * 0.015) * 50;
-
-                const dx = this.targetX - this.x;
-                const dy = this.targetY - this.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist > 5) {
-                    this.x += (dx / dist) * this.speed * dt;
-                    this.y += (dy / dist) * this.speed * dt;
-                }
-                this.rotorAngle += 0.5 * dt;
-                this.sirenPhase += 0.08 * dt;
-                this.searchlightAngle = Math.atan2(playerY - this.y, playerX - this.x);
-            }
-        }
-
-        // ==========================================
-        // OBSTACLE TYPES
-        // ==========================================
-        class Obstacle {
-            constructor(x, y, type = 'barrier') {
-                this.x = x;
-                this.y = y;
-                this.type = type;
-                this.active = true;
-                this.animTimer = 0;
-
-                switch (type) {
-                    case 'barrier':
-                        this.width = 60;
-                        this.height = 40;
-                        this.color = '#ff8800';
-                        break;
-                    case 'cone':
-                        this.width = 20;
-                        this.height = 30;
-                        this.color = '#ff6600';
-                        break;
-                    case 'dumpster':
-                        this.width = 50;
-                        this.height = 45;
-                        this.color = '#446644';
-                        break;
-                    case 'hydrant':
-                        this.width = 18;
-                        this.height = 28;
-                        this.color = '#cc0000';
-                        break;
-                    case 'bench':
-                        this.width = 55;
-                        this.height = 25;
-                        this.color = '#885522';
-                        break;
-                    case 'car_parked':
-                        this.width = 65;
-                        this.height = 35;
-                        this.color = '#4466aa';
-                        break;
-                    case 'fence':
-                        this.width = 80;
-                        this.height = 50;
-                        this.color = '#888';
-                        break;
-                    case 'spikes':
-                        this.width = 60;
-                        this.height = 15;
-                        this.color = '#aaa';
-                        break;
-                    case 'low_barrier':
-                        this.width = 70;
-                        this.height = 20;
-                        this.color = '#ffaa00';
-                        break;
-                    default:
-                        this.width = 40;
-                        this.height = 40;
-                        this.color = '#888';
-                }
-            }
-        }
-
-        // ==========================================
-        // COIN
-        // ==========================================
-        class Coin {
-            constructor(x, y, value = 1) {
-                this.x = x;
-                this.y = y;
-                this.radius = 10;
-                this.value = value;
-                this.active = true;
-                this.bobPhase = Math.random() * Math.PI * 2;
-                this.sparkle = 0;
-                this.collected = false;
-                this.collectAnim = 0;
-            }
-        }
-
-        // ==========================================
-        // POWERUP
-        // ==========================================
-        class Powerup {
-            constructor(x, y, type) {
-                this.x = x;
-                this.y = y;
-                this.type = type;
-                this.width = 25;
-                this.height = 25;
-                this.active = true;
-                this.bobPhase = Math.random() * Math.PI * 2;
-                this.glowPhase = 0;
-
-                this.colors = {
-                    'shield': '#44aaff',
-                    'speed': '#ffaa00',
-                    'magnet': '#ff44ff',
-                    'invisible': '#aaddff',
-                    'emp': '#ff4444',
-                    'slowtime': '#44ffaa',
-                    'health': '#ff4444',
-                    'score2x': '#ffd700'
-                };
-                this.emojis = {
-                    'shield': '🛡',
-                    'speed': '⚡',
-                    'magnet': '🧲',
-                    'invisible': '👻',
-                    'emp': '💣',
-                    'slowtime': '🕐',
-                    'health': '❤',
-                    'score2x': '✖2'
-                };
-            }
-        }
-
-        // ==========================================
-        // DROPPED TRAP (by player)
-        // ==========================================
-        class DroppedTrap {
-            constructor(x, y) {
-                this.x = x;
-                this.y = y;
-                this.width = 25;
-                this.height = 10;
-                this.active = true;
-                this.life = 300;
-            }
-        }
-
-        // ==========================================
-        // CLOUD
-        // ==========================================
-        class Cloud {
-            constructor() {
-                this.x = W + Math.random() * 200;
-                this.y = Math.random() * H * 0.3;
-                this.width = 60 + Math.random() * 100;
-                this.height = 25 + Math.random() * 30;
-                this.speed = 0.2 + Math.random() * 0.5;
-                this.alpha = 0.1 + Math.random() * 0.2;
-            }
-        }
-
-        // ==========================================
-        // STREET LIGHT
-        // ==========================================
-        class StreetLight {
-            constructor(x, side) {
-                this.x = x;
-                this.side = side;
-                this.on = true;
-                this.flicker = Math.random() > 0.8;
-                this.flickerTimer = 0;
-            }
-        }
-
-        // ==========================================
-        // TRAFFIC CAR (background)
-        // ==========================================
-        class TrafficCar {
-            constructor(x, y, direction) {
-                this.x = x;
-                this.y = y;
-                this.width = 50 + Math.random() * 20;
-                this.height = 25 + Math.random() * 10;
-                this.speed = 1 + Math.random() * 3;
-                this.direction = direction;
-                this.color = `hsl(${Math.random() * 360}, 50%, 40%)`;
-                this.active = true;
-                this.headlights = true;
-                this.taillights = true;
-            }
-        }
-
-        // ==========================================
-        // WEATHER SYSTEM
-        // ==========================================
-        function updateWeather(dt) {
-            const level = levels[selectedLevel];
-            if (!level) return;
-
-            switch (level.weather) {
-                case 'rain':
-                    if (frameCount % 1 === 0) {
-                        for (let i = 0; i < 5; i++) {
-                            weatherParticles.push({
-                                x: Math.random() * W,
-                                y: -10,
-                                vx: -1 - Math.random(),
-                                vy: 8 + Math.random() * 5,
-                                life: 100,
-                                type: 'rain'
-                            });
-                        }
-                    }
-                    break;
-                case 'snow':
-                    if (frameCount % 3 === 0) {
-                        weatherParticles.push({
-                            x: Math.random() * W,
-                            y: -10,
-                            vx: Math.sin(gameTime * 0.05 + Math.random() * 5) * 0.5,
-                            vy: 1 + Math.random() * 2,
-                            size: 2 + Math.random() * 4,
-                            life: 200,
-                            type: 'snow'
-                        });
-                    }
-                    break;
-                case 'neon':
-                    // neon flicker particles
-                    if (frameCount % 10 === 0) {
-                        const colors = ['#ff00ff', '#00ffff', '#ff0088', '#0088ff', '#ffff00'];
-                        weatherParticles.push({
-                            x: Math.random() * W,
-                            y: Math.random() * H,
-                            vx: 0,
-                            vy: 0,
-                            size: 2 + Math.random() * 3,
-                            life: 30 + Math.random() * 30,
-                            type: 'neon',
-                            color: colors[Math.floor(Math.random() * colors.length)]
-                        });
-                    }
-                    break;
-            }
-
-            // Update weather particles
-            for (let i = weatherParticles.length - 1; i >= 0; i--) {
-                const p = weatherParticles[i];
-                p.x += p.vx * dt;
-                p.y += p.vy * dt;
-                p.life -= dt;
-                if (p.life <= 0 || p.y > H + 20 || p.x < -20 || p.x > W + 20) {
-                    weatherParticles.splice(i, 1);
-                }
-            }
-        }
-
-        function drawWeather() {
-            const level = levels[selectedLevel];
-            if (!level) return;
-
-            weatherParticles.forEach(p => {
-                ctx.save();
-                if (p.type === 'rain') {
-                    ctx.strokeStyle = 'rgba(150, 180, 255, 0.4)';
-                    ctx.lineWidth = 1;
-                    ctx.beginPath();
-                    ctx.moveTo(p.x, p.y);
-                    ctx.lineTo(p.x + p.vx * 2, p.y + p.vy * 2);
-                    ctx.stroke();
-                } else if (p.type === 'snow') {
-                    ctx.fillStyle = `rgba(255, 255, 255, ${p.life / 200})`;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.size || 3, 0, Math.PI * 2);
-                    ctx.fill();
-                } else if (p.type === 'neon') {
-                    ctx.fillStyle = p.color;
-                    ctx.globalAlpha = p.life / 60;
-                    ctx.shadowBlur = 10;
-                    ctx.shadowColor = p.color;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.size || 2, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.restore();
-            });
-        }
-
-        // ==========================================
-        // INITIALIZE GAME WORLD
-        // ==========================================
-        function initWorld() {
-            const level = levels[selectedLevel] || levels[0];
-
-            world.groundLevel = H * 0.7;
-            world.roadY = world.groundLevel - 60;
-            world.roadWidth = world.laneWidth * world.laneCount + 40;
-            world.scrollSpeed = world.baseScrollSpeed;
-            world.scrollX = 0;
-
-            player.x = W * 0.3;
-            player.y = world.groundLevel - player.height;
-            player.groundY = world.groundLevel - player.height;
-            player.z = 0;
-            player.vx = 0;
-            player.vy = 0;
-            player.vz = 0;
-            player.speed = 0;
-            player.hp = 3;
-            player.stamina = player.maxStamina;
-            player.boost = player.maxBoost;
-            player.isJumping = false;
-            player.isSliding = false;
-            player.invincible = false;
-            player.invisible = false;
-            player.hasMagnet = false;
-            player.hasSpeedBoost = false;
-            player.heldPowerup = null;
-            player.droppedObstacles = 0;
-            player.trail = [];
-            player.stunned = false;
-            player.lane = 1;
-            player.animFrame = 0;
-
-            const skin = getSelectedSkin();
-            player.color = skin.color;
-
-            if (hasUpgrade('boost_stamina')) {
-                player.maxStamina = 120;
-                player.stamina = 120;
-            }
-            if (hasUpgrade('boost_speed')) {
-                player.maxSpeed = 5.5;
-            }
-
-            // Clear all entities
-            police = [];
-            obstacles = [];
-            coins = [];
-            powerups = [];
-            particles = [];
-            buildings = [];
-            clouds = [];
-            weatherParticles = [];
-            helicopters = [];
-            streetLights = [];
-            cars = [];
-            droppedTraps = [];
-            floatingTexts = [];
-            sirenLights = [];
-
-            // Generate initial buildings
-            for (let x = 0; x < W + 400; x += 100 + Math.random() * 60) {
-                const b = new Building(x, 'top');
-                b.color = level.buildingColors[Math.floor(Math.random() * level.buildingColors.length)];
-                buildings.push(b);
-            }
-            for (let x = 0; x < W + 400; x += 100 + Math.random() * 60) {
-                const b = new Building(x, 'bottom');
-                b.color = level.buildingColors[Math.floor(Math.random() * level.buildingColors.length)];
-                buildings.push(b);
-            }
-
-            // Generate initial clouds
-            for (let i = 0; i < 8; i++) {
-                const c = new Cloud();
-                c.x = Math.random() * W;
-                clouds.push(c);
-            }
-
-            // Generate initial street lights
-            for (let x = 100; x < W + 400; x += 150 + Math.random() * 100) {
-                streetLights.push(new StreetLight(x, 'top'));
-                streetLights.push(new StreetLight(x + 75, 'bottom'));
-            }
-
-            // Reset game variables
-            score = 0;
-            distance = 0;
-            sessionCoins = 0;
-            combo = 0;
-            comboTimer = 0;
-            maxCombo = 0;
-            wantedLevel = 1;
-            wantedTimer = 0;
-            gameTime = 0;
-            nearMissCount = 0;
-            slowMotionFactor = 1;
-            slowMotionTimer = 0;
-            cameraShakeIntensity = 0;
-            screenFlashAlpha = 0;
-
-            camera.x = 0;
-            camera.y = 0;
-        }
-
-        // ==========================================
-        // SPAWN FUNCTIONS
-        // ==========================================
-        function spawnPolice() {
-            const diff = getDifficulty();
-            const spawnChance = (0.005 + wantedLevel * 0.003) * diff.spawnRate;
-
-            if (Math.random() < spawnChance) {
-                let type = 'foot';
-                if (wantedLevel >= 3 && Math.random() < 0.3) type = 'motorcycle';
-                if (wantedLevel >= 4 && Math.random() < 0.2) type = 'car';
-
-                const side = Math.random() > 0.5 ? 1 : -1;
-                const px = player.x + side * (W * 0.6 + Math.random() * 200);
-                const py = world.groundLevel - 48 + (Math.random() - 0.5) * world.laneWidth * 2;
-                const cop = new PoliceOfficer(px, py, type);
-                police.push(cop);
-            }
-
-            // Spawn helicopter at high wanted levels
-            if (wantedLevel >= 3 && helicopters.length < Math.min(wantedLevel - 2, 3)) {
-                if (Math.random() < 0.002) {
-                    helicopters.push(new Helicopter(
-                        player.x + (Math.random() - 0.5) * 400,
-                        player.y - 250
-                    ));
-                }
-            }
-        }
-
-        function spawnObstacles() {
-            const level = levels[selectedLevel] || levels[0];
-            const freq = level.obstacleFreq || 1;
-
-            if (Math.random() < 0.02 * freq) {
-                const types = ['barrier', 'cone', 'dumpster', 'hydrant', 'bench', 'car_parked', 'fence', 'low_barrier'];
-                const type = types[Math.floor(Math.random() * types.length)];
-                const lane = Math.floor(Math.random() * world.laneCount);
-                const ox = player.x + W * 0.7 + Math.random() * 300;
-                const oy = world.groundLevel - 40 + (lane - 1) * world.laneWidth;
-                const obs = new Obstacle(ox, oy, type);
-                obstacles.push(obs);
-            }
-        }
-
-        function spawnCoins() {
-            const level = levels[selectedLevel] || levels[0];
-            const freq = level.coinFreq || 1;
-
-            if (Math.random() < 0.04 * freq) {
-                const count = 1 + Math.floor(Math.random() * 5);
-                const startX = player.x + W * 0.7 + Math.random() * 200;
-                const lane = Math.floor(Math.random() * world.laneCount);
-                const baseY = world.groundLevel - 30 + (lane - 1) * world.laneWidth;
-
-                for (let i = 0; i < count; i++) {
-                    const value = Math.random() < 0.1 ? 5 : 1;
-                    coins.push(new Coin(startX + i * 30, baseY, value));
-                }
-            }
-        }
-
-        function spawnPowerups() {
-            if (Math.random() < 0.003) {
-                const types = ['shield', 'speed', 'magnet', 'invisible', 'emp', 'slowtime', 'health', 'score2x'];
-                const type = types[Math.floor(Math.random() * types.length)];
-                const px = player.x + W * 0.8 + Math.random() * 300;
-                const lane = Math.floor(Math.random() * world.laneCount);
-                const py = world.groundLevel - 40 + (lane - 1) * world.laneWidth;
-                powerups.push(new Powerup(px, py, type));
-            }
-        }
-
-        function spawnBuildings() {
-            const rightEdge = player.x + W;
-            const level = levels[selectedLevel] || levels[0];
-
-            const maxBuildingX = Math.max(...buildings.map(b => b.x), 0);
-            if (maxBuildingX < rightEdge + 200) {
-                for (let x = maxBuildingX; x < rightEdge + 600; x += 80 + Math.random() * 60) {
-                    const bt = new Building(x, 'top');
-                    bt.color = level.buildingColors[Math.floor(Math.random() * level.buildingColors.length)];
-                    buildings.push(bt);
-                    const bb = new Building(x + 40, 'bottom');
-                    bb.color = level.buildingColors[Math.floor(Math.random() * level.buildingColors.length)];
-                    buildings.push(bb);
-                }
-            }
-        }
-
-        function spawnClouds() {
-            if (clouds.length < 10 && Math.random() < 0.01) {
-                clouds.push(new Cloud());
-            }
-        }
-
-        function spawnStreetLights() {
-            const rightEdge = player.x + W;
-            const maxLightX = Math.max(...streetLights.map(l => l.x), 0);
-            if (maxLightX < rightEdge + 200) {
-                for (let x = maxLightX + 100; x < rightEdge + 500; x += 150) {
-                    streetLights.push(new StreetLight(x, 'top'));
-                    streetLights.push(new StreetLight(x + 75, 'bottom'));
-                }
-            }
-        }
-
-        function spawnTrafficCars() {
-            if (Math.random() < 0.008) {
-                const dir = Math.random() > 0.5 ? 1 : -1;
-                const cx = dir === 1 ? player.x - W * 0.5 : player.x + W;
-                const lane = Math.floor(Math.random() * world.laneCount);
-                const cy = world.groundLevel - 20 + (lane - 1) * world.laneWidth;
-                cars.push(new TrafficCar(cx, cy, dir));
-            }
-        }
-
-        // ==========================================
-        // PLAYER ACTIONS
-        // ==========================================
-        function playerJump() {
-            if (!player.isJumping && !player.isSliding && !player.stunned && gameState === 'playing') {
-                player.isJumping = true;
-                player.vz = -12;
-                playJumpSound();
-                spawnParticles(player.x + player.width / 2, player.y + player.height, 5, '#aaa', 2, 3, 15);
-            }
-        }
-
-        function playerSlide() {
-            if (!player.isJumping && !player.isSliding && !player.stunned && gameState === 'playing') {
-                player.isSliding = true;
-                player.slideTimer = player.slideDuration;
-                playSlideSound();
-            }
-        }
-
-        function usePowerup() {
-            if (!player.heldPowerup || gameState !== 'playing') return;
-
-            const type = player.heldPowerup;
-            player.heldPowerup = null;
-            playPowerupSound();
-
-            switch (type) {
-                case 'shield':
-                    player.invincible = true;
-                    player.invincibleTimer = 300;
-                    floatingTexts.push(new FloatingText(player.x, player.y - 20, '🛡 SHIELD!', '#44aaff', 24));
-                    break;
-                case 'speed':
-                    player.hasSpeedBoost = true;
-                    player.speedBoostTimer = 300;
-                    floatingTexts.push(new FloatingText(player.x, player.y - 20, '⚡ SPEED!', '#ffaa00', 24));
-                    break;
-                case 'magnet':
-                    player.hasMagnet = true;
-                    player.magnetTimer = 300;
-                    floatingTexts.push(new FloatingText(player.x, player.y - 20, '🧲 MAGNET!', '#ff44ff', 24));
-                    break;
-                case 'invisible':
-                    player.invisible = true;
-                    player.invisibleTimer = 200;
-                    floatingTexts.push(new FloatingText(player.x, player.y - 20, '👻 INVISIBLE!', '#aaddff', 24));
-                    break;
-                case 'emp':
-                    // Stun all nearby police
-                    police.forEach(p => {
-                        const dist = Math.sqrt((p.x - player.x) ** 2 + (p.y - player.y) ** 2);
-                        if (dist < 300) {
-                            p.stunned = true;
-                            p.stunnedTimer = 180;
-                            spawnParticles(p.x, p.y, 15, '#ff4444', 4, 5, 30);
-                        }
-                    });
-                    screenFlash('#ff4444', 0.3);
-                    triggerShake(8);
-                    floatingTexts.push(new FloatingText(player.x, player.y - 20, '💣 EMP!', '#ff4444', 28));
-                    break;
-                case 'slowtime':
-                    slowMotionFactor = 0.3;
-                    slowMotionTimer = 200;
-                    floatingTexts.push(new FloatingText(player.x, player.y - 20, '🕐 SLOW TIME!', '#44ffaa', 24));
-                    break;
-                case 'health':
-                    player.hp = Math.min(player.hp + 1, player.maxHP);
-                    floatingTexts.push(new FloatingText(player.x, player.y - 20, '❤ HEALTH!', '#ff4444', 24));
-                    break;
-                case 'score2x':
-                    // Double score for a while - just add a big bonus
-                    score += 1000;
-                    floatingTexts.push(new FloatingText(player.x, player.y - 20, '✖2 SCORE!', '#ffd700', 28));
-                    break;
-            }
-
-            updatePowerupDisplay();
-        }
-
-        function dropObstacle() {
-            if (player.droppedObstacles >= player.maxDroppedObstacles || gameState !== 'playing') return;
-
-            droppedTraps.push(new DroppedTrap(player.x - 30, player.y + player.height - 10));
-            player.droppedObstacles++;
-            playTone(200, 0.1, 'square', 0.1);
-        }
-
-        // ==========================================
-        // COLLISION DETECTION
-        // ==========================================
-        function rectCollision(a, b) {
-            return a.x < b.x + b.width &&
-                   a.x + a.width > b.x &&
-                   a.y < b.y + b.height &&
-                   a.y + a.height > b.y;
-        }
-
-        function circleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
-            const closestX = Math.max(rx, Math.min(cx, rx + rw));
-            const closestY = Math.max(ry, Math.min(cy, ry + rh));
-            const dx = cx - closestX;
-            const dy = cy - closestY;
-            return (dx * dx + dy * dy) < (cr * cr);
-        }
-
-        function distBetween(a, b) {
-            return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
-        }
-
-        // ==========================================
-        // HIT PLAYER
-        // ==========================================
-        function hitPlayer() {
-            if (player.invincible || player.stunned) return;
-
-            player.hp--;
-            playHitSound();
-            triggerShake(10);
-            screenFlash('#ff0000', 0.5);
-            spawnParticles(player.x + player.width / 2, player.y + player.height / 2, 20, '#ff4444', 5, 6, 40);
-
-            combo = 0;
-            comboTimer = 0;
-
-            player.stunned = true;
-            player.stunnedTimer = 30;
-
-            // Brief invincibility after hit
-            player.invincible = true;
-            player.invincibleTimer = 60;
-
-            if (player.hp <= 0) {
-                gameOver();
-            }
-        }
-
-        // ==========================================
-        // SCREEN EFFECTS
-        // ==========================================
-        function screenFlash(color, alpha) {
-            screenFlashColor = color;
-            screenFlashAlpha = alpha;
-        }
-
-        function triggerShake(intensity) {
-            if (!settings.screenShake) return;
-            cameraShakeIntensity = intensity;
-        }
-
-        // ==========================================
-        // UPDATE PLAYER
-        // ==========================================
-        function updatePlayer(dt) {
-            if (player.stunned) {
-                player.stunnedTimer -= dt;
-                if (player.stunnedTimer <= 0) {
-                    player.stunned = false;
-                }
-                return;
-            }
-
-            // Input
-            let moveX = 0;
-            let moveY = 0;
-
-            if (keys['arrowleft'] || keys['a']) moveX -= 1;
-            if (keys['arrowright'] || keys['d']) moveX += 1;
-            if (keys['arrowup'] || keys['w']) moveY -= 1;
-            if (keys['arrowdown'] || keys['s']) moveY += 1;
-
-            // Mobile joystick
-            if (touchJoystick.active) {
-                moveX += touchJoystick.dx;
-                moveY += touchJoystick.dy;
-            }
-
-            // Normalize diagonal
-            if (moveX !== 0 && moveY !== 0) {
-                const len = Math.sqrt(moveX * moveX + moveY * moveY);
-                moveX /= len;
-                moveY /= len;
-            }
-
-            // Sprinting
-            const isSprinting = (keys['shift'] || keys['Shift']) && player.stamina > 0;
-            let speedMult = 1;
-            const diff = getDifficulty();
-
-            if (isSprinting && (moveX !== 0 || moveY !== 0)) {
-                player.isSprinting = true;
-                speedMult = 1.6;
-                player.stamina -= player.staminaDrain * diff.staminaDrain * dt;
-                if (player.stamina < 0) player.stamina = 0;
-            } else {
-                player.isSprinting = false;
-                player.stamina = Math.min(player.maxStamina, player.stamina + player.staminaRegen * dt);
-            }
-
-            if (player.hasSpeedBoost) speedMult *= 1.4;
-
-            // Apply movement
-            const targetSpeed = player.maxSpeed * speedMult;
-
-            if (moveX !== 0 || moveY !== 0) {
-                player.speed = Math.min(player.speed + player.acceleration * dt, targetSpeed);
-            } else {
-                player.speed = Math.max(0, player.speed - player.deceleration * dt);
-            }
-
-            player.vx = moveX * player.speed;
-            player.vy = moveY * player.speed * 0.7; // less vertical movement
-
-            // Always move forward (auto-run)
-            const autoRunSpeed = world.scrollSpeed;
-            player.x += (player.vx + autoRunSpeed) * dt;
-            player.y += player.vy * dt;
-
-            // Facing direction
-            if (player.vx > 0.5) player.facing = 1;
-            else if (player.vx < -0.5) player.facing = -1;
-
-            // Clamp Y position to road area
-            const roadTop = world.groundLevel - world.roadWidth / 2 - 20;
-            const roadBottom = world.groundLevel + world.roadWidth / 2 - player.height + 20;
-            player.y = Math.max(roadTop, Math.min(player.y, roadBottom));
-
-            // Jumping physics
-            if (player.isJumping) {
-                player.vz += 0.6 * dt; // gravity
-                player.z += player.vz * dt;
-                if (player.z >= 0) {
-                    player.z = 0;
-                    player.vz = 0;
-                    player.isJumping = false;
-                    spawnParticles(player.x + player.width / 2, player.y + player.height, 5, '#aaa', 2, 3, 15);
-                }
-            }
-
-            // Sliding
-            if (player.isSliding) {
-                player.slideTimer -= dt;
-                if (player.slideTimer <= 0) {
-                    player.isSliding = false;
-                }
-            }
-
-            // Invincibility timer
-            if (player.invincible) {
-                player.invincibleTimer -= dt;
-                if (player.invincibleTimer <= 0) {
-                    player.invincible = false;
-                }
-            }
-
-            // Invisibility timer
-            if (player.invisible) {
-                player.invisibleTimer -= dt;
-                if (player.invisibleTimer <= 0) {
-                    player.invisible = false;
-                }
-            }
-
-            // Magnet timer
-            if (player.hasMagnet) {
-                player.magnetTimer -= dt;
-                if (player.magnetTimer <= 0) {
-                    player.hasMagnet = false;
-                }
-            }
-
-            // Speed boost timer
-            if (player.hasSpeedBoost) {
-                player.speedBoostTimer -= dt;
-                if (player.speedBoostTimer <= 0) {
-                    player.hasSpeedBoost = false;
-                }
-            }
-
-            // Animation
-            player.animTimer += dt;
-            if (player.animTimer >= 6) {
-                player.animTimer = 0;
-                player.animFrame = (player.animFrame + 1) % 4;
-            }
-
-            // Trail
-            if (frameCount % 2 === 0 && (player.speed > 2 || player.isSprinting)) {
-                const trailColor = player.isSprinting ? '#ff8800' : player.color;
-                spawnTrailParticle(player.x + player.width / 2, player.y + player.height, trailColor);
-            }
-
-            // Sprint particles
-            if (player.isSprinting && frameCount % 3 === 0) {
-                spawnParticles(player.x, player.y + player.height, 1, '#ffaa44', 1, 2, 10);
-            }
-
-            // Distance & score
-            distance += autoRunSpeed * 0.5 * dt;
-            score += (1 + wantedLevel * 0.5) * diff.scoreMultiplier * dt * 0.5;
-
-            // Combo timer
-            if (combo > 0) {
-                comboTimer -= dt;
-                if (comboTimer <= 0) {
-                    combo = 0;
-                }
-            }
-
-            // Wanted level increases over time
-            wantedTimer += dt;
-            if (wantedTimer > 600 / (settings.difficulty === 'hard' ? 2 : 1) && wantedLevel < 6) {
-                wantedLevel++;
-                wantedTimer = 0;
-                floatingTexts.push(new FloatingText(W / 2, H / 3, '⭐ WANTED LEVEL ' + wantedLevel + ' ⭐', '#ff4444', 32));
-                triggerShake(5);
-                if (wantedLevel >= 2) playSirenSound();
-            }
-
-            // Slow motion
-            if (slowMotionTimer > 0) {
-                slowMotionTimer -= 1; // not affected by dt
-                if (slowMotionTimer <= 0) {
-                    slowMotionFactor = 1;
-                }
-            }
-
-            // Update world scroll speed based on progress
-            world.scrollSpeed = Math.min(world.maxScrollSpeed, world.baseScrollSpeed + distance * 0.002);
-        }
-
-        // ==========================================
-        // UPDATE ENTITIES
-        // ==========================================
-        function updateEntities(dt) {
-            // Police
-            police.forEach(p => p.update(player.x, player.y, dt));
-
-            // Remove far away police
-            police = police.filter(p => {
-                const dist = Math.abs(p.x - player.x);
-                return dist < W * 2 && p.active;
-            });
-
-            // Police collision with player
-            const playerRect = {
-                x: player.x,
-                y: player.y + player.z,
-                width: player.width,
-                height: player.isSliding ? player.height * 0.4 : player.height
-            };
-
-            police.forEach(p => {
-                if (p.stunned || !p.active) return;
-                const policeRect = { x: p.x, y: p.y, width: p.width, height: p.height };
-                if (rectCollision(playerRect, policeRect)) {
-                    hitPlayer();
-                    p.active = false;
-                    spawnParticles(p.x + p.width / 2, p.y + p.height / 2, 15, '#4444ff', 4, 5, 30);
-                }
-
-                // Near miss detection
-                const nearDist = distBetween(
-                    { x: player.x + player.width / 2, y: player.y + player.height / 2 },
-                    { x: p.x + p.width / 2, y: p.y + p.height / 2 }
-                );
-                if (nearDist < 60 && nearDist > 30 && !rectCollision(playerRect, policeRect)) {
-                    if (!p._nearMissed) {
-                        p._nearMissed = true;
-                        nearMissCount++;
-                        addCombo();
-                        score += 50 * combo;
-                        playNearMissSound();
-                        floatingTexts.push(new FloatingText(player.x, player.y - 30, 'NEAR MISS! +' + (50 * combo), '#ff88ff', 16));
-                    }
-                } else {
-                    p._nearMissed = false;
-                }
-            });
-
-            // Police collision with dropped traps
-            droppedTraps.forEach(trap => {
-                if (!trap.active) return;
-                police.forEach(p => {
-                    if (p.stunned || !p.active) return;
-                    const trapRect = { x: trap.x, y: trap.y, width: trap.width, height: trap.height };
-                    const policeRect = { x: p.x, y: p.y, width: p.width, height: p.height };
-                    if (rectCollision(trapRect, policeRect)) {
-                        p.stunned = true;
-                        p.stunnedTimer = 120;
-                        trap.active = false;
-                        spawnParticles(trap.x, trap.y, 10, '#ff8800', 3, 4, 25);
-                        score += 100;
-                        addCombo();
-                        floatingTexts.push(new FloatingText(trap.x, trap.y - 20, 'TRAPPED! +100', '#ff8800', 16));
-                    }
-                });
-                trap.life -= dt;
-                if (trap.life <= 0) trap.active = false;
-            });
-            droppedTraps = droppedTraps.filter(t => t.active);
-
-            // Obstacles
-            obstacles.forEach(obs => {
-                if (!obs.active) return;
-                const obsRect = { x: obs.x, y: obs.y, width: obs.width, height: obs.height };
-
-                // Can slide under low barriers
-                if (player.isSliding && (obs.type === 'barrier' || obs.type === 'fence' || obs.type === 'low_barrier')) {
-                    // Slide under - score bonus
-                    if (rectCollision(playerRect, obsRect)) {
-                        score += 30;
-                        addCombo();
-                        floatingTexts.push(new FloatingText(obs.x, obs.y - 20, 'SLIDE! +30', '#44aaff', 14));
-                        obs.active = false;
-                    }
-                    return;
-                }
-
-                // Can jump over low obstacles
-                if (player.isJumping && player.z < -20 &&
-                    (obs.type === 'cone' || obs.type === 'hydrant' || obs.type === 'spikes' || obs.type === 'low_barrier')) {
-                    if (Math.abs(player.x + player.width / 2 - obs.x - obs.width / 2) < obs.width) {
-                        if (!obs._jumped) {
-                            obs._jumped = true;
-                            score += 25;
-                            addCombo();
-                            floatingTexts.push(new FloatingText(obs.x, obs.y - 30, 'JUMP! +25', '#44ff44', 14));
-                        }
-                    }
-                    return;
-                }
-
-                if (rectCollision(playerRect, obsRect)) {
-                    hitPlayer();
-                    obs.active = false;
-                    spawnParticles(obs.x + obs.width / 2, obs.y + obs.height / 2, 10, obs.color, 3, 4, 20);
-                }
-            });
-            obstacles = obstacles.filter(o => o.active && Math.abs(o.x - player.x) < W * 2);
-
-            // Coins
-            const magnetRange = player.hasMagnet ?
-                (player.magnetRange * (hasUpgrade('boost_magnet') ? 1.3 : 1)) : 0;
-
-            coins.forEach(coin => {
-                if (!coin.active) return;
-
-                // Magnet effect
-                if (magnetRange > 0) {
-                    const dist = distBetween(
-                        { x: player.x + player.width / 2, y: player.y + player.height / 2 },
-                        { x: coin.x, y: coin.y }
-                    );
-                    if (dist < magnetRange) {
-                        const angle = Math.atan2(
-                            player.y + player.height / 2 - coin.y,
-                            player.x + player.width / 2 - coin.x
-                        );
-                        coin.x += Math.cos(angle) * 5 * dt;
-                        coin.y += Math.sin(angle) * 5 * dt;
-                    }
-                }
-
-                coin.bobPhase += 0.05 * dt;
-                coin.sparkle += 0.1 * dt;
-
-                // Collection
-                const coinCX = coin.x;
-                const coinCY = coin.y + Math.sin(coin.bobPhase) * 5;
-                if (circleRectCollision(coinCX, coinCY, coin.radius, player.x, player.y + player.z, player.width, player.height)) {
-                    coin.active = false;
-                    const value = coin.value * (1 + combo * 0.1);
-                    sessionCoins += coin.value;
-                    score += value * 10;
-                    addCombo();
-                    playCoinSound();
-                    spawnParticles(coin.x, coin.y, 8, '#ffd700', 2, 3, 20);
-                    floatingTexts.push(new FloatingText(coin.x, coin.y - 10, '+' + Math.floor(value * 10), '#ffd700', 14));
-                }
-            });
-            coins = coins.filter(c => c.active && Math.abs(c.x - player.x) < W * 2);
-
-            // Powerups
-            powerups.forEach(pu => {
-                if (!pu.active) return;
-                pu.bobPhase += 0.04 * dt;
-                pu.glowPhase += 0.06 * dt;
-
-                const puRect = {
-                    x: pu.x - pu.width / 2,
-                    y: pu.y - pu.height / 2 + Math.sin(pu.bobPhase) * 8,
-                    width: pu.width,
-                    height: pu.height
-                };
-
-                if (rectCollision(playerRect, puRect)) {
-                    pu.active = false;
-                    playPowerupSound();
-
-                    // Health powerup applies immediately
-                    if (pu.type === 'health') {
-                        player.hp = Math.min(player.hp + 1, player.maxHP);
-                        floatingTexts.push(new FloatingText(pu.x, pu.y - 20, '❤ +1 HP!', '#ff4444', 20));
-                    } else {
-                        player.heldPowerup = pu.type;
-                        floatingTexts.push(new FloatingText(pu.x, pu.y - 20, 'POWERUP: ' + pu.type.toUpperCase(), pu.colors[pu.type], 16));
-                    }
-                    spawnParticles(pu.x, pu.y, 15, pu.colors[pu.type], 3, 4, 25);
-                    updatePowerupDisplay();
-                }
-            });
-            powerups = powerups.filter(p => p.active && Math.abs(p.x - player.x) < W * 2);
-
-            // Helicopters
-            helicopters.forEach(h => h.update(player.x, player.y, dt));
-
-            // Helicopter spotlight detection
-            helicopters.forEach(h => {
-                if (!player.invisible) {
-                    const dist = distBetween(
-                        { x: player.x + player.width / 2, y: player.y + player.height / 2 },
-                        { x: h.x, y: h.y + 200 }
-                    );
-                    if (dist < h.searchlightRange && frameCount % 120 === 0) {
-                        // Spawn extra police when spotted
-                        const angle = Math.random() * Math.PI * 2;
-                        const spawnDist = 300 + Math.random() * 200;
-                        police.push(new PoliceOfficer(
-                            player.x + Math.cos(angle) * spawnDist,
-                            player.y + Math.sin(angle) * spawnDist * 0.5,
-                            Math.random() > 0.5 ? 'foot' : 'motorcycle'
-                        ));
-                    }
-                }
-            });
-
-            // Traffic cars
-            cars.forEach(c => {
-                c.x += c.speed * c.direction * dt;
-            });
-            cars = cars.filter(c => Math.abs(c.x - player.x) < W * 2);
-
-            // Particles
-            particles = particles.filter(p => p.update());
-
-            // Floating texts
-            floatingTexts = floatingTexts.filter(ft => ft.update());
-
-            // Clouds
-            clouds.forEach(c => {
-                c.x -= c.speed * dt;
-                if (c.x + c.width < player.x - W) {
-                    c.x = player.x + W + Math.random() * 200;
-                    c.y = Math.random() * H * 0.3;
-                }
-            });
-
-            // Clean up far buildings, lights
-            buildings = buildings.filter(b => b.x + b.width > player.x - W);
-            streetLights = streetLights.filter(l => l.x > player.x - W);
-        }
-
-        // ==========================================
-        // ADD COMBO
-        // ==========================================
-        function addCombo() {
-            combo++;
-            comboTimer = 120; // 2 seconds at 60fps
-            if (combo > maxCombo) maxCombo = combo;
-            if (combo > 1) playComboSound(combo);
-        }
-
-        // ==========================================
-        // UPDATE CAMERA
-        // ==========================================
-        function updateCamera(dt) {
-            camera.targetX = player.x - W * 0.3;
-            camera.targetY = player.y - H * 0.5;
-
-            camera.x += (camera.targetX - camera.x) * camera.smoothing * dt;
-            camera.y += (camera.targetY - camera.y) * camera.smoothing * dt;
-
-            // Camera shake
-            if (cameraShakeIntensity > 0) {
-                cameraShakeX = (Math.random() - 0.5) * cameraShakeIntensity * 2;
-                cameraShakeY = (Math.random() - 0.5) * cameraShakeIntensity * 2;
-                cameraShakeIntensity *= 0.9;
-                if (cameraShakeIntensity < 0.1) cameraShakeIntensity = 0;
-            } else {
-                cameraShakeX = 0;
-                cameraShakeY = 0;
-            }
-
-            // Screen flash decay
-            if (screenFlashAlpha > 0) {
-                screenFlashAlpha *= 0.92;
-                if (screenFlashAlpha < 0.01) screenFlashAlpha = 0;
-            }
-        }
-
-        // ==========================================
-        // DRAWING FUNCTIONS
-        // ==========================================
-        function drawBackground() {
-            const level = levels[selectedLevel] || levels[0];
-
-            // Sky gradient
-            const grad = ctx.createLinearGradient(0, 0, 0, H);
-            grad.addColorStop(0, level.bgColor1);
-            grad.addColorStop(1, level.bgColor2);
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, W, H);
-
-            // Sunset effect
-            if (level.weather === 'sunset') {
-                const sunGrad = ctx.createRadialGradient(W * 0.7, H * 0.3, 20, W * 0.7, H * 0.3, 300);
-                sunGrad.addColorStop(0, 'rgba(255, 180, 50, 0.5)');
-                sunGrad.addColorStop(0.5, 'rgba(255, 100, 30, 0.2)');
-                sunGrad.addColorStop(1, 'rgba(255, 50, 30, 0)');
-                ctx.fillStyle = sunGrad;
-                ctx.fillRect(0, 0, W, H);
-            }
-
-            // Stars (for night levels)
-            if (level.weather !== 'sunset') {
-                ctx.fillStyle = '#fff';
-                for (let i = 0; i < 50; i++) {
-                    const sx = ((i * 137 + 42) % W + camera.x * 0.02) % W;
-                    const sy = ((i * 89 + 13) % (H * 0.4));
-                    const brightness = 0.3 + Math.sin(gameTime * 0.03 + i) * 0.2;
-                    ctx.globalAlpha = brightness;
-                    ctx.fillRect(sx, sy, 1, 1);
-                }
-                ctx.globalAlpha = 1;
-
-                // Moon
-                ctx.fillStyle = '#ddeeff';
-                ctx.beginPath();
-                ctx.arc(W * 0.8, 60, 25, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = level.bgColor1;
-                ctx.beginPath();
-                ctx.arc(W * 0.8 + 8, 57, 22, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-
-        function drawClouds() {
-            clouds.forEach(c => {
-                const screenX = c.x - camera.x * 0.3;
-                ctx.save();
-                ctx.globalAlpha = c.alpha;
-                ctx.fillStyle = '#667788';
-                // Draw cloud with multiple circles
-                ctx.beginPath();
-                ctx.arc(screenX, c.y, c.height * 0.5, 0, Math.PI * 2);
-                ctx.arc(screenX + c.width * 0.25, c.y - c.height * 0.2, c.height * 0.6, 0, Math.PI * 2);
-                ctx.arc(screenX + c.width * 0.5, c.y, c.height * 0.5, 0, Math.PI * 2);
-                ctx.arc(screenX + c.width * 0.35, c.y + c.height * 0.1, c.height * 0.4, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            });
-        }
-
-        function drawBuildings() {
-            const level = levels[selectedLevel] || levels[0];
-
-            buildings.forEach(b => {
-                const screenX = b.x - camera.x;
-                if (screenX > W + 100 || screenX + b.width < -100) return;
-
-                let by;
-                if (b.side === 'top') {
-                    by = world.groundLevel - world.roadWidth / 2 - b.height - 30 - camera.y * 0.3;
-                } else {
-                    by = world.groundLevel + world.roadWidth / 2 + 30 - camera.y * 0.3;
-                }
-
-                // Building body
-                ctx.fillStyle = b.color;
-                ctx.fillRect(screenX, by, b.width, b.height);
-
-                // Building outline
-                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-                ctx.lineWidth = 1;
-                ctx.strokeRect(screenX, by, b.width, b.height);
-
-                // Windows
-                const winW = 8;
-                const winH = 10;
-                const winPadX = (b.width - b.windowCols * (winW + 6)) / 2 + 3;
-                const winPadY = 8;
-
-                for (let r = 0; r < b.windowRows; r++) {
-                    for (let c = 0; c < b.windowCols; c++) {
-                        const idx = r * b.windowCols + c;
-                        if (idx >= b.windows.length) continue;
-                        const win = b.windows[idx];
-                        const wx = screenX + winPadX + c * (winW + 6);
-                        const wy = by + winPadY + r * (winH + 10);
-
-                        if (win.on) {
-                            let flicker = 1;
-                            if (win.flicker) {
-                                flicker = Math.sin(gameTime * 0.1 + idx * 3) > 0 ? 1 : 0.3;
-                            }
-                            ctx.fillStyle = `rgba(255, 255, 150, ${0.6 * flicker})`;
-
-                            // Neon level - colorful windows
-                            if (level.weather === 'neon') {
-                                const hue = (idx * 37 + gameTime * 2) % 360;
-                                ctx.fillStyle = `hsla(${hue}, 100%, 60%, ${0.7 * flicker})`;
-                                ctx.shadowBlur = 5;
-                                ctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
-                            }
-                        } else {
-                            ctx.fillStyle = 'rgba(20, 20, 40, 0.8)';
-                        }
-                        ctx.fillRect(wx, wy, winW, winH);
-                        ctx.shadowBlur = 0;
-                    }
-                }
-
-                // Antenna
-                if (b.hasAntenna && b.side === 'top') {
-                    ctx.strokeStyle = '#666';
-                    ctx.lineWidth = 2;
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + b.width / 2, by);
-                    ctx.lineTo(screenX + b.width / 2, by - 30);
-                    ctx.stroke();
-                    // Blinking light
-                    if (Math.sin(gameTime * 0.05) > 0) {
-                        ctx.fillStyle = '#ff0000';
-                        ctx.beginPath();
-                        ctx.arc(screenX + b.width / 2, by - 30, 3, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-            });
-        }
-
-        function drawRoad() {
-            const level = levels[selectedLevel] || levels[0];
-            const roadTop = world.groundLevel - world.roadWidth / 2 - camera.y;
-            const roadHeight = world.roadWidth;
-
-            // Sidewalk top
-            ctx.fillStyle = '#555';
-            ctx.fillRect(0, roadTop - 15, W, 15);
-
-            // Road surface
-            ctx.fillStyle = level.roadColor || '#444';
-            ctx.fillRect(0, roadTop, W, roadHeight);
-
-            // Lane markings
-            ctx.strokeStyle = '#ffff88';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([30, 20]);
-            for (let i = 1; i < world.laneCount; i++) {
-                const ly = roadTop + i * world.laneWidth;
-                const offset = (camera.x * 2) % 50;
-                ctx.beginPath();
-                ctx.moveTo(-offset, ly);
-                ctx.lineTo(W, ly);
-                ctx.stroke();
-            }
-            ctx.setLineDash([]);
-
-            // Road edges
-            ctx.strokeStyle = '#fff';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(0, roadTop);
-            ctx.lineTo(W, roadTop);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(0, roadTop + roadHeight);
-            ctx.lineTo(W, roadTop + roadHeight);
-            ctx.stroke();
-
-            // Sidewalk bottom
-            ctx.fillStyle = '#555';
-            ctx.fillRect(0, roadTop + roadHeight, W, 15);
-
-            // Rain puddle reflections
-            if (level.weather === 'rain') {
-                ctx.save();
-                ctx.globalAlpha = 0.15;
-                for (let i = 0; i < 10; i++) {
-                    const px = ((i * 200 + camera.x * 0.5) % W);
-                    const py = roadTop + Math.random() * roadHeight;
-                    ctx.fillStyle = '#6688aa';
-                    ctx.beginPath();
-                    ctx.ellipse(px, py, 30 + Math.random() * 20, 5, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.restore();
-            }
-        }
-
-        function drawStreetLights() {
-            streetLights.forEach(light => {
-                const screenX = light.x - camera.x;
-                if (screenX < -50 || screenX > W + 50) return;
-
-                const baseY = light.side === 'top' ?
-                    world.groundLevel - world.roadWidth / 2 - 15 - camera.y :
-                    world.groundLevel + world.roadWidth / 2 + 15 - camera.y;
-                const dir = light.side === 'top' ? 1 : -1;
-
-                // Pole
-                ctx.fillStyle = '#555';
-                ctx.fillRect(screenX - 2, baseY - 70, 4, 70);
-
-                // Arm
-                ctx.fillRect(screenX - 2, baseY - 70, 20 * dir, 3);
-
-                // Light
-                if (light.on) {
-                    let alpha = 0.6;
-                    if (light.flicker) {
-                        light.flickerTimer += 0.05;
-                        alpha = Math.sin(light.flickerTimer * 10) > 0 ? 0.6 : 0.1;
-                    }
-
-                    ctx.save();
-                    ctx.globalAlpha = alpha;
-                    ctx.fillStyle = '#ffee88';
-                    ctx.beginPath();
-                    ctx.arc(screenX + 18 * dir, baseY - 70, 4, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Light cone
-                    ctx.globalAlpha = alpha * 0.1;
-                    ctx.fillStyle = '#ffee88';
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + 18 * dir - 5, baseY - 68);
-                    ctx.lineTo(screenX + 18 * dir - 30, baseY + 20);
-                    ctx.lineTo(screenX + 18 * dir + 30, baseY + 20);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.restore();
-                }
-            });
-        }
-
-        function drawTrafficCars() {
-            cars.forEach(c => {
-                const screenX = c.x - camera.x;
-                const screenY = c.y - camera.y;
-                if (screenX < -100 || screenX > W + 100) return;
-
-                ctx.fillStyle = c.color;
-                ctx.fillRect(screenX, screenY, c.width, c.height);
-
-                // Roof
-                ctx.fillStyle = shadeColor(c.color, -30);
-                ctx.fillRect(screenX + c.width * 0.2, screenY - c.height * 0.3, c.width * 0.5, c.height * 0.3);
-
-                // Wheels
-                ctx.fillStyle = '#222';
-                ctx.beginPath();
-                ctx.arc(screenX + 10, screenY + c.height, 5, 0, Math.PI * 2);
-                ctx.arc(screenX + c.width - 10, screenY + c.height, 5, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Headlights / taillights
-                if (c.direction === 1) {
-                    ctx.fillStyle = '#ffff88';
-                    ctx.fillRect(screenX + c.width - 2, screenY + 3, 3, 4);
-                    ctx.fillRect(screenX + c.width - 2, screenY + c.height - 7, 3, 4);
-                    ctx.fillStyle = '#ff3333';
-                    ctx.fillRect(screenX - 1, screenY + 3, 3, 4);
-                    ctx.fillRect(screenX - 1, screenY + c.height - 7, 3, 4);
-                } else {
-                    ctx.fillStyle = '#ffff88';
-                    ctx.fillRect(screenX - 1, screenY + 3, 3, 4);
-                    ctx.fillRect(screenX - 1, screenY + c.height - 7, 3, 4);
-                    ctx.fillStyle = '#ff3333';
-                    ctx.fillRect(screenX + c.width - 2, screenY + 3, 3, 4);
-                    ctx.fillRect(screenX + c.width - 2, screenY + c.height - 7, 3, 4);
-                }
-            });
-        }
-
-        function drawPlayer() {
-            const screenX = player.x - camera.x + cameraShakeX;
-            const screenY = player.y - camera.y + player.z + cameraShakeY;
-            const pw = player.width;
-            let ph = player.height;
-
-            if (player.isSliding) {
-                ph = player.height * 0.4;
-            }
-
-            ctx.save();
-
-            // Invisibility effect
-            if (player.invisible) {
-                ctx.globalAlpha = 0.3 + Math.sin(gameTime * 0.2) * 0.1;
-            }
-
-            // Invincibility flash
-            if (player.invincible && Math.floor(gameTime * 0.3) % 2 === 0) {
-                ctx.globalAlpha = 0.6;
-            }
-
-            // Shield glow
-            if (player.invincible) {
-                ctx.save();
-                ctx.globalAlpha = 0.3;
-                ctx.fillStyle = '#44aaff';
-                ctx.beginPath();
-                ctx.arc(screenX + pw / 2, screenY + ph / 2, pw * 1.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-
-            // Shadow
-            ctx.fillStyle = 'rgba(0,0,0,0.3)';
-            ctx.beginPath();
-            ctx.ellipse(screenX + pw / 2, player.y - camera.y + player.height + cameraShakeY, pw * 0.6, 5, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Body
-            ctx.fillStyle = player.color;
-            if (player.stunned) ctx.fillStyle = '#ff0000';
-
-            if (player.isSliding) {
-                // Sliding pose - horizontal body
-                ctx.fillRect(screenX, screenY + ph * 0.6, pw * 1.5, ph);
-
-                // Head
-                ctx.fillStyle = shadeColor(player.color, 20);
-                ctx.beginPath();
-                ctx.arc(screenX + pw * 1.5, screenY + ph * 0.6 + ph / 2, 8, 0, Math.PI * 2);
-                ctx.fill();
-            } else {
-                // Running animation
-                const bobY = Math.sin(player.animFrame * Math.PI / 2) * 3;
-
-                // Body
-                ctx.fillRect(screenX + 5, screenY + 15 + bobY, pw - 10, ph - 30);
-
-                // Head
-                ctx.fillStyle = shadeColor(player.color, 20);
-                ctx.beginPath();
-                ctx.arc(screenX + pw / 2, screenY + 10 + bobY, 10, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Legs (animated)
-                ctx.fillStyle = shadeColor(player.color, -30);
-                const legPhase = player.animFrame * Math.PI / 2;
-                const leftLegX = screenX + 8 + Math.sin(legPhase) * 5;
-                const rightLegX = screenX + pw - 12 - Math.sin(legPhase) * 5;
-                ctx.fillRect(leftLegX, screenY + ph - 18 + bobY, 6, 18);
-                ctx.fillRect(rightLegX, screenY + ph - 18 + bobY, 6, 18);
-
-                // Arms (animated)
-                ctx.fillStyle = shadeColor(player.color, -15);
-                const leftArmAngle = Math.sin(legPhase + Math.PI) * 0.5;
-                const rightArmAngle = Math.sin(legPhase) * 0.5;
-
-                ctx.save();
-                ctx.translate(screenX + 3, screenY + 20 + bobY);
-                ctx.rotate(leftArmAngle);
-                ctx.fillRect(-3, 0, 5, 15);
-                ctx.restore();
-
-                ctx.save();
-                ctx.translate(screenX + pw - 3, screenY + 20 + bobY);
-                ctx.rotate(rightArmAngle);
-                ctx.fillRect(-2, 0, 5, 15);
-                ctx.restore();
-
-                // Eyes
-                ctx.fillStyle = '#fff';
-                const eyeX = screenX + pw / 2 + player.facing * 3;
-                ctx.fillRect(eyeX - 3, screenY + 7 + bobY, 3, 3);
-                ctx.fillRect(eyeX + 1, screenY + 7 + bobY, 3, 3);
-                ctx.fillStyle = '#000';
-                ctx.fillRect(eyeX - 2, screenY + 8 + bobY, 2, 2);
-                ctx.fillRect(eyeX + 2, screenY + 8 + bobY, 2, 2);
-            }
-
-            // Speed boost effect
-            if (player.hasSpeedBoost) {
-                ctx.save();
-                ctx.globalAlpha = 0.4;
-                for (let i = 1; i <= 3; i++) {
-                    ctx.globalAlpha = 0.4 - i * 0.1;
-                    ctx.fillStyle = '#ffaa00';
-                    ctx.fillRect(screenX - i * 8 * player.facing, screenY + 5, pw, ph - 10);
-                }
-                ctx.restore();
-            }
-
-            // Magnet indicator
-            if (player.hasMagnet) {
-                ctx.save();
-                ctx.strokeStyle = '#ff44ff';
-                ctx.globalAlpha = 0.2 + Math.sin(gameTime * 0.1) * 0.1;
-                ctx.lineWidth = 2;
-                ctx.setLineDash([5, 5]);
-                ctx.beginPath();
-                const mRange = player.magnetRange * (hasUpgrade('boost_magnet') ? 1.3 : 1);
-                ctx.arc(screenX + pw / 2, screenY + ph / 2, mRange, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.restore();
-            }
-
-            ctx.restore();
-
-            // HP hearts
-            for (let i = 0; i < player.maxHP; i++) {
-                const hx = screenX - 5 + i * 12;
-                const hy = screenY - 15;
-                ctx.fillStyle = i < player.hp ? '#ff4444' : '#444';
-                ctx.font = '10px Arial';
-                ctx.fillText('❤', hx, hy);
-            }
-        }
-
-        function drawPolice() {
-            police.forEach(p => {
-                if (!p.active) return;
-                const screenX = p.x - camera.x;
-                const screenY = p.y - camera.y;
-                if (screenX < -100 || screenX > W + 100) return;
-
-                ctx.save();
-
-                if (p.stunned) {
-                    ctx.globalAlpha = 0.5;
-                    // Stun stars
-                    ctx.fillStyle = '#ffff00';
-                    ctx.font = '14px Arial';
-                    for (let i = 0; i < 3; i++) {
-                        const angle = gameTime * 0.1 + i * Math.PI * 2 / 3;
-                        ctx.fillText('⭐', screenX + p.width / 2 + Math.cos(angle) * 15 - 7, screenY - 10 + Math.sin(angle) * 8);
-                    }
-                }
-
-                if (p.type === 'car') {
-                    // Police car
-                    ctx.fillStyle = '#1a1a3a';
-                    ctx.fillRect(screenX, screenY, p.width, p.height);
-
-                    // Stripe
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(screenX, screenY + p.height / 2 - 2, p.width, 4);
-
-                    // POLICE text
-                    ctx.fillStyle = '#fff';
-                    ctx.font = '8px Arial';
-                    ctx.fillText('POLICE', screenX + 8, screenY + p.height / 2 + 2);
-
-                    // Siren lights
-                    const sirenX = screenX + p.width / 2;
-                    const sirenY = screenY - 5;
-                    const sirenPhase = Math.sin(p.sirenPhase);
-                    ctx.fillStyle = sirenPhase > 0 ? '#ff0000' : '#0000ff';
-                    ctx.shadowBlur = 15;
-                    ctx.shadowColor = ctx.fillStyle;
-                    ctx.fillRect(sirenX - 8, sirenY, 7, 5);
-                    ctx.fillStyle = sirenPhase > 0 ? '#0000ff' : '#ff0000';
-                    ctx.shadowColor = ctx.fillStyle;
-                    ctx.fillRect(sirenX + 1, sirenY, 7, 5);
-                    ctx.shadowBlur = 0;
-
-                    // Wheels
-                    ctx.fillStyle = '#111';
-                    ctx.beginPath();
-                    ctx.arc(screenX + 12, screenY + p.height, 5, 0, Math.PI * 2);
-                    ctx.arc(screenX + p.width - 12, screenY + p.height, 5, 0, Math.PI * 2);
-                    ctx.fill();
-
-                } else if (p.type === 'motorcycle') {
-                    // Police motorcycle
-                    ctx.fillStyle = '#1a1a3a';
-                    ctx.fillRect(screenX + 5, screenY + 5, p.width - 10, p.height - 10);
-
-                    // Officer on bike
-                    ctx.fillStyle = '#2244aa';
-                    ctx.beginPath();
-                    ctx.arc(screenX + p.width / 2, screenY, 8, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Wheels
-                    ctx.fillStyle = '#111';
-                    ctx.beginPath();
-                    ctx.arc(screenX + 5, screenY + p.height, 6, 0, Math.PI * 2);
-                    ctx.arc(screenX + p.width - 5, screenY + p.height, 6, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Siren
-                    const mc = Math.sin(p.sirenPhase) > 0 ? '#ff0000' : '#0000ff';
-                    ctx.fillStyle = mc;
-                    ctx.shadowBlur = 8;
-                    ctx.shadowColor = mc;
-                    ctx.beginPath();
-                    ctx.arc(screenX + p.width / 2, screenY - 10, 3, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-
-                } else {
-                    // Police officer on foot
-                    const bobY = Math.sin(p.animFrame * Math.PI / 2) * 2;
-
-                    // Body (blue uniform)
-                    ctx.fillStyle = '#2244aa';
-                    ctx.fillRect(screenX + 4, screenY + 14 + bobY, p.width - 8, p.height - 28);
-
-                    // Head
-                    ctx.fillStyle = '#dda080';
-                    ctx.beginPath();
-                    ctx.arc(screenX + p.width / 2, screenY + 10 + bobY, 9, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Police hat
-                    ctx.fillStyle = '#112266';
-                    ctx.fillRect(screenX + 3, screenY + 2 + bobY, p.width - 6, 8);
-                    ctx.fillRect(screenX + 1, screenY + 6 + bobY, p.width - 2, 3);
-
-                    // Badge
-                    ctx.fillStyle = '#ffd700';
-                    ctx.beginPath();
-                    ctx.arc(screenX + p.width / 2, screenY + 20 + bobY, 3, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    // Legs
-                    ctx.fillStyle = '#1a1a3a';
-                    const legPhase = p.animFrame * Math.PI / 2;
-                    ctx.fillRect(screenX + 6 + Math.sin(legPhase) * 4, screenY + p.height - 16 + bobY, 5, 16);
-                    ctx.fillRect(screenX + p.width - 11 - Math.sin(legPhase) * 4, screenY + p.height - 16 + bobY, 5, 16);
-
-                    // Alert indicator
-                    if (p.alertLevel === 1) {
-                        ctx.fillStyle = '#ff0000';
-                        ctx.font = '14px Arial';
-                        ctx.fillText('!', screenX + p.width / 2 - 3, screenY - 5);
-                    }
-                }
-
-                ctx.restore();
-            });
-        }
-
-        function drawHelicopters() {
-            helicopters.forEach(h => {
-                const screenX = h.x - camera.x;
-                const screenY = h.y - camera.y;
-
-                ctx.save();
-
-                // Spotlight
-                if (h.spotlightOn && !player.invisible) {
-                    const spotX = player.x - camera.x;
-                    const spotY = player.y - camera.y;
-                    ctx.save();
-                    ctx.globalAlpha = 0.1 + Math.sin(gameTime * 0.05) * 0.03;
-                    ctx.fillStyle = '#ffffaa';
-                    ctx.beginPath();
-                    ctx.moveTo(screenX, screenY + 20);
-                    ctx.lineTo(spotX - h.searchlightRange * 0.5, spotY);
-                    ctx.lineTo(spotX + h.searchlightRange * 0.5, spotY);
-                    ctx.closePath();
-                    ctx.fill();
-                    ctx.restore();
-
-                    // Spotlight circle on ground
-                    ctx.save();
-                    ctx.globalAlpha = 0.15;
-                    ctx.fillStyle = '#ffffaa';
-                    ctx.beginPath();
-                    ctx.ellipse(spotX, spotY, h.searchlightRange * 0.5, h.searchlightRange * 0.25, 0, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
-                }
-
-                // Body
-                ctx.fillStyle = '#1a2a4a';
-                ctx.beginPath();
-                ctx.ellipse(screenX, screenY, 35, 15, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Tail
-                ctx.fillStyle = '#1a2a4a';
-                ctx.fillRect(screenX + 25, screenY - 5, 30, 6);
-
-                // Tail rotor
-                ctx.strokeStyle = '#aaa';
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.arc(screenX + 55, screenY - 2, 8, 0, Math.PI * 2);
-                ctx.stroke();
-
-                // Cockpit
-                ctx.fillStyle = '#44aaff';
-                ctx.globalAlpha = 0.6;
-                ctx.beginPath();
-                ctx.ellipse(screenX - 15, screenY, 12, 10, 0, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.globalAlpha = 1;
-
-                // Main rotor
-                ctx.strokeStyle = '#888';
-                ctx.lineWidth = 2;
-                const rotorLen = 40;
-                ctx.beginPath();
-                ctx.moveTo(screenX - Math.cos(h.rotorAngle) * rotorLen, screenY - 18);
-                ctx.lineTo(screenX + Math.cos(h.rotorAngle) * rotorLen, screenY - 18);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.moveTo(screenX - Math.sin(h.rotorAngle) * rotorLen, screenY - 18);
-                ctx.lineTo(screenX + Math.sin(h.rotorAngle) * rotorLen, screenY - 18);
-                ctx.stroke();
-
-                // Rotor hub
-                ctx.fillStyle = '#666';
-                ctx.beginPath();
-                ctx.arc(screenX, screenY - 18, 3, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Siren
-                const sc = Math.sin(h.sirenPhase) > 0 ? '#ff0000' : '#0000ff';
-                ctx.fillStyle = sc;
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = sc;
-                ctx.beginPath();
-                ctx.arc(screenX, screenY + 15, 3, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.shadowBlur = 0;
-
-                // POLICE text
-                ctx.fillStyle = '#fff';
-                ctx.font = '7px Arial';
-                ctx.textAlign = 'center';
-                ctx.fillText('POLICE', screenX, screenY + 4);
-
-                ctx.restore();
-            });
-        }
-
-        function drawObstacles() {
-            obstacles.forEach(obs => {
-                if (!obs.active) return;
-                const screenX = obs.x - camera.x;
-                const screenY = obs.y - camera.y;
-                if (screenX < -100 || screenX > W + 100) return;
-
-                ctx.save();
-
-                switch (obs.type) {
-                    case 'barrier':
-                        ctx.fillStyle = '#ff8800';
-                        ctx.fillRect(screenX, screenY, obs.width, obs.height);
-                        ctx.fillStyle = '#fff';
-                        for (let i = 0; i < 3; i++) {
-                            ctx.fillRect(screenX + i * 22, screenY + 5, 15, obs.height - 10);
-                        }
-                        // Stripes
-                        ctx.fillStyle = '#ff4400';
-                        ctx.fillRect(screenX, screenY + obs.height / 2 - 3, obs.width, 6);
-                        break;
-
-                    case 'cone':
-                        ctx.fillStyle = '#ff6600';
-                        ctx.beginPath();
-                        ctx.moveTo(screenX + obs.width / 2, screenY);
-                        ctx.lineTo(screenX + obs.width, screenY + obs.height);
-                        ctx.lineTo(screenX, screenY + obs.height);
-                        ctx.closePath();
-                        ctx.fill();
-                        ctx.fillStyle = '#fff';
-                        ctx.fillRect(screenX + 4, screenY + obs.height * 0.4, obs.width - 8, 4);
-                        ctx.fillRect(screenX + 6, screenY + obs.height * 0.6, obs.width - 12, 3);
-                        break;
-
-                    case 'dumpster':
-                        ctx.fillStyle = '#446644';
-                        ctx.fillRect(screenX, screenY, obs.width, obs.height);
-                        ctx.fillStyle = '#335533';
-                        ctx.fillRect(screenX, screenY, obs.width, 8);
-                        ctx.strokeStyle = '#223322';
-                        ctx.lineWidth = 1;
-                        ctx.strokeRect(screenX, screenY, obs.width, obs.height);
-                        // Handles
-                        ctx.fillStyle = '#222';
-                        ctx.fillRect(screenX + 5, screenY + obs.height * 0.3, 4, 10);
-                        ctx.fillRect(screenX + obs.width - 9, screenY + obs.height * 0.3, 4, 10);
-                        break;
-
-                    case 'hydrant':
-                        ctx.fillStyle = '#cc0000';
-                        ctx.fillRect(screenX + 2, screenY + 8, obs.width - 4, obs.height - 8);
-                        ctx.fillStyle = '#dd2222';
-                        ctx.beginPath();
-                        ctx.arc(screenX + obs.width / 2, screenY + 10, obs.width / 2, 0, Math.PI * 2);
-                        ctx.fill();
-                        // Nozzles
-                        ctx.fillStyle = '#aa0000';
-                        ctx.fillRect(screenX - 3, screenY + 15, 5, 4);
-                        ctx.fillRect(screenX + obs.width - 2, screenY + 15, 5, 4);
-                        break;
-
-                    case 'bench':
-                        ctx.fillStyle = '#885522';
-                        // Seat
-                        ctx.fillRect(screenX, screenY + 5, obs.width, 6);
-                        // Back
-                        ctx.fillRect(screenX, screenY, obs.width, 5);
-                        // Legs
-                        ctx.fillStyle = '#444';
-                        ctx.fillRect(screenX + 5, screenY + 11, 3, 14);
-                        ctx.fillRect(screenX + obs.width - 8, screenY + 11, 3, 14);
-                        break;
-
-                    case 'car_parked':
-                        ctx.fillStyle = obs.color;
-                        ctx.fillRect(screenX, screenY, obs.width, obs.height);
-                        ctx.fillStyle = shadeColor(obs.color, -20);
-                        ctx.fillRect(screenX + obs.width * 0.15, screenY - obs.height * 0.3, obs.width * 0.6, obs.height * 0.35);
-                        // Windows
-                        ctx.fillStyle = 'rgba(100, 150, 255, 0.5)';
-                        ctx.fillRect(screenX + obs.width * 0.18, screenY - obs.height * 0.25, obs.width * 0.25, obs.height * 0.25);
-                        ctx.fillRect(screenX + obs.width * 0.48, screenY - obs.height * 0.25, obs.width * 0.25, obs.height * 0.25);
-                        // Wheels
-                        ctx.fillStyle = '#111';
-                        ctx.beginPath();
-                        ctx.arc(screenX + 10, screenY + obs.height, 5, 0, Math.PI * 2);
-                        ctx.arc(screenX + obs.width - 10, screenY + obs.height, 5, 0, Math.PI * 2);
-                        ctx.fill();
-                        break;
-
-                    case 'fence':
-                        ctx.fillStyle = '#888';
-                        // Posts
-                        for (let i = 0; i < 5; i++) {
-                            ctx.fillRect(screenX + i * (obs.width / 4), screenY, 3, obs.height);
-                        }
-                        // Rails
-                        ctx.fillRect(screenX, screenY + 5, obs.width, 3);
-                        ctx.fillRect(screenX, screenY + obs.height / 2, obs.width, 3);
-                        ctx.fillRect(screenX, screenY + obs.height - 8, obs.width, 3);
-                        break;
-
-                    case 'spikes':
-                        ctx.fillStyle = '#aaa';
-                        for (let i = 0; i < 8; i++) {
-                            ctx.beginPath();
-                            ctx.moveTo(screenX + i * (obs.width / 8), screenY + obs.height);
-                            ctx.lineTo(screenX + i * (obs.width / 8) + obs.width / 16, screenY);
-                            ctx.lineTo(screenX + (i + 1) * (obs.width / 8), screenY + obs.height);
-                            ctx.closePath();
-                            ctx.fill();
-                        }
-                        break;
-
-                    case 'low_barrier':
-                        ctx.fillStyle = '#ffaa00';
-                        ctx.fillRect(screenX, screenY, obs.width, obs.height);
-                        ctx.fillStyle = '#ff0000';
-                        for (let i = 0; i < 4; i++) {
-                            ctx.fillRect(screenX + i * 20, screenY, 10, obs.height);
-                        }
-                        break;
-                }
-
-                ctx.restore();
-            });
-        }
-
-        function drawCoins() {
-            coins.forEach(coin => {
-                if (!coin.active) return;
-                const screenX = coin.x - camera.x;
-                const screenY = coin.y + Math.sin(coin.bobPhase) * 5 - camera.y;
-                if (screenX < -30 || screenX > W + 30) return;
-
-                ctx.save();
-
-                // Glow
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = coin.value > 1 ? '#ff44ff' : '#ffd700';
-
-                // Coin
-                ctx.fillStyle = coin.value > 1 ? '#ff44ff' : '#ffd700';
-                ctx.beginPath();
-                ctx.arc(screenX, screenY, coin.radius, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Inner circle
-                ctx.fillStyle = coin.value > 1 ? '#ff88ff' : '#ffee44';
-                ctx.beginPath();
-                ctx.arc(screenX, screenY, coin.radius * 0.6, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Sparkle
-                if (Math.sin(coin.sparkle) > 0.8) {
-                    ctx.fillStyle = '#fff';
-                    ctx.beginPath();
-                    ctx.arc(screenX - 3, screenY - 3, 2, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-                // Value text for high-value coins
-                if (coin.value > 1) {
-                    ctx.fillStyle = '#fff';
-                    ctx.font = 'bold 8px Arial';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(coin.value, screenX, screenY + 3);
-                }
-
-                ctx.shadowBlur = 0;
-                ctx.restore();
-            });
-        }
-
-        function drawPowerups() {
-            powerups.forEach(pu => {
-                if (!pu.active) return;
-                const screenX = pu.x - camera.x;
-                const screenY = pu.y + Math.sin(pu.bobPhase) * 8 - camera.y;
-                if (screenX < -30 || screenX > W + 30) return;
-
-                const color = pu.colors[pu.type] || '#fff';
-
-                ctx.save();
-
-                // Glow
-                ctx.shadowBlur = 15 + Math.sin(pu.glowPhase) * 5;
-                ctx.shadowColor = color;
-
-                // Box
-                ctx.fillStyle = color;
-                ctx.globalAlpha = 0.3;
-                ctx.fillRect(screenX - pu.width / 2 - 3, screenY - pu.height / 2 - 3, pu.width + 6, pu.height + 6);
-                ctx.globalAlpha = 1;
-
-                ctx.strokeStyle = color;
-                ctx.lineWidth = 2;
-                ctx.strokeRect(screenX - pu.width / 2, screenY - pu.height / 2, pu.width, pu.height);
-
-                // Emoji/symbol
-                ctx.font = '16px Arial';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#fff';
-                ctx.fillText(pu.emojis[pu.type] || '?', screenX, screenY + 6);
-
-                ctx.shadowBlur = 0;
-                ctx.restore();
-            });
-        }
-
-        function drawDroppedTraps() {
-            droppedTraps.forEach(trap => {
-                const screenX = trap.x - camera.x;
-                const screenY = trap.y - camera.y;
-
-                ctx.fillStyle = '#ff8800';
-                ctx.globalAlpha = trap.life / 300;
-                ctx.fillRect(screenX, screenY, trap.width, trap.height);
-
-                // Spikes on trap
-                ctx.fillStyle = '#ff4400';
-                for (let i = 0; i < 5; i++) {
-                    ctx.beginPath();
-                    ctx.moveTo(screenX + i * 5 + 2, screenY);
-                    ctx.lineTo(screenX + i * 5 + 4, screenY - 6);
-                    ctx.lineTo(screenX + i * 5 + 6, screenY);
-                    ctx.closePath();
-                    ctx.fill();
-                }
-                ctx.globalAlpha = 1;
-            });
-        }
-
-        function drawParticles() {
-            particles.forEach(p => p.draw(ctx));
-        }
-
-        function drawFloatingTexts() {
-            floatingTexts.forEach(ft => ft.draw(ctx));
-        }
-
-        function drawScreenEffects() {
-            // Screen flash
-            if (screenFlashAlpha > 0) {
-                ctx.save();
-                ctx.globalAlpha = screenFlashAlpha;
-                ctx.fillStyle = screenFlashColor;
-                ctx.fillRect(0, 0, W, H);
-                ctx.restore();
-            }
-
-            // Slow motion tint
-            if (slowMotionFactor < 1) {
-                ctx.save();
-                ctx.globalAlpha = 0.1;
-                ctx.fillStyle = '#0044ff';
-                ctx.fillRect(0, 0, W, H);
-                ctx.restore();
-            }
-
-            // Wanted level red border
-            if (wantedLevel >= 3) {
-                ctx.save();
-                const pulseAlpha = 0.1 + Math.sin(gameTime * 0.1) * 0.05;
-                ctx.globalAlpha = pulseAlpha * (wantedLevel - 2) * 0.3;
-                ctx.strokeStyle = '#ff0000';
-                ctx.lineWidth = wantedLevel * 2;
-                ctx.strokeRect(0, 0, W, H);
-                ctx.restore();
-            }
-
-            // Speed lines when sprinting
-            if (player.isSprinting || player.hasSpeedBoost) {
-                ctx.save();
-                ctx.globalAlpha = 0.1;
-                ctx.strokeStyle = '#fff';
-                ctx.lineWidth = 1;
-                for (let i = 0; i < 10; i++) {
-                    const ly = Math.random() * H;
-                    const lx = Math.random() * W;
-                    ctx.beginPath();
-                    ctx.moveTo(lx, ly);
-                    ctx.lineTo(lx - 50 - Math.random() * 50, ly);
-                    ctx.stroke();
-                }
-                ctx.restore();
-            }
-        }
-
-        function drawMinimap() {
-            if (gameState !== 'playing') return;
-
-            const mm = minimapCanvas;
-            const mc = minimapCtx;
-            const mmW = mm.width;
-            const mmH = mm.height;
-            const scale = 0.04;
-
-            mc.fillStyle = 'rgba(0, 0, 0, 0.7)';
-            mc.fillRect(0, 0, mmW, mmH);
-
-            const offsetX = player.x - mmW / (2 * scale);
-            const offsetY = player.y - mmH / (2 * scale);
-
-            // Road
-            mc.fillStyle = '#333';
-            const roadTop = (world.groundLevel - world.roadWidth / 2 - offsetY) * scale;
-            mc.fillRect(0, roadTop, mmW, world.roadWidth * scale);
-
-            // Player (green dot)
-            mc.fillStyle = '#44ff44';
-            const px = (player.x - offsetX) * scale;
-            const py = (player.y - offsetY) * scale;
-            mc.beginPath();
-            mc.arc(px, py, 4, 0, Math.PI * 2);
-            mc.fill();
-
-            // Police (red dots)
-            mc.fillStyle = '#ff4444';
-            police.forEach(p => {
-                const cx = (p.x - offsetX) * scale;
-                const cy = (p.y - offsetY) * scale;
-                if (cx >= 0 && cx <= mmW && cy >= 0 && cy <= mmH) {
-                    mc.beginPath();
-                    mc.arc(cx, cy, 3, 0, Math.PI * 2);
-                    mc.fill();
-                }
-            });
-
-            // Coins (yellow dots)
-            mc.fillStyle = '#ffd700';
-            coins.forEach(c => {
-                const cx = (c.x - offsetX) * scale;
-                const cy = (c.y - offsetY) * scale;
-                if (cx >= 0 && cx <= mmW && cy >= 0 && cy <= mmH) {
-                    mc.fillRect(cx - 1, cy - 1, 2, 2);
-                }
-            });
-
-            // Powerups (cyan dots)
-            mc.fillStyle = '#00ffff';
-            powerups.forEach(p => {
-                const cx = (p.x - offsetX) * scale;
-                const cy = (p.y - offsetY) * scale;
-                if (cx >= 0 && cx <= mmW && cy >= 0 && cy <= mmH) {
-                    mc.fillRect(cx - 2, cy - 2, 4, 4);
-                }
-            });
-
-            // Helicopters (blue dots)
-            mc.fillStyle = '#4444ff';
-            helicopters.forEach(h => {
-                const cx = (h.x - offsetX) * scale;
-                const cy = (h.y - offsetY) * scale;
-                if (cx >= 0 && cx <= mmW && cy >= 0 && cy <= mmH) {
-                    mc.beginPath();
-                    mc.arc(cx, cy, 3, 0, Math.PI * 2);
-                    mc.fill();
-                }
-            });
-
-            // Border
-            mc.strokeStyle = 'rgba(255,255,255,0.3)';
-            mc.lineWidth = 1;
-            mc.strokeRect(0, 0, mmW, mmH);
-        }
-
-        // ==========================================
-        // UPDATE HUD
-        // ==========================================
-        function updateHUD() {
-            document.getElementById('scoreDisplay').textContent = 'Score: ' + Math.floor(score);
-            document.getElementById('distanceDisplay').textContent = 'Distance: ' + Math.floor(distance) + 'm';
-            document.getElementById('coinDisplay').textContent = '🪙 ' + sessionCoins;
-            document.getElementById('speedDisplay').textContent = 'Speed: ' + Math.floor(world.scrollSpeed * 10);
-            document.getElementById('staminaBar').style.width = (player.stamina / player.maxStamina * 100) + '%';
-            document.getElementById('boostBar').style.width = (player.boost / player.maxBoost * 100) + '%';
-
-            // Wanted stars
-            let stars = '';
-            for (let i = 0; i < wantedLevel; i++) stars += '⭐';
-            document.getElementById('wantedDisplay').textContent = stars;
-
-            // Combo
-            const comboEl = document.getElementById('comboDisplay');
-            if (combo > 1) {
-                comboEl.style.display = 'block';
-                comboEl.textContent = combo + 'x COMBO';
-            } else {
-                comboEl.style.display = 'none';
-            }
-        }
-
-        function updatePowerupDisplay() {
-            const puEl = document.getElementById('powerupDisplay');
-            if (player.heldPowerup) {
-                puEl.style.display = 'block';
-                const emojis = {
-                    'shield': '🛡', 'speed': '⚡', 'magnet': '🧲', 'invisible': '👻',
-                    'emp': '💣', 'slowtime': '🕐', 'health': '❤', 'score2x': '✖2'
-                };
-                puEl.textContent = (emojis[player.heldPowerup] || '') + ' [E] ' + player.heldPowerup.toUpperCase();
-            } else {
-                puEl.style.display = 'none';
-            }
-        }
-
-        // ==========================================
-        // UTILITY: Shade color
-        // ==========================================
-        function shadeColor(color, percent) {
-            let num = parseInt(color.replace('#', ''), 16);
-            let r = (num >> 16) + percent;
-            let g = ((num >> 8) & 0x00FF) + percent;
-            let b = (num & 0x0000FF) + percent;
-            r = Math.max(0, Math.min(255, r));
-            g = Math.max(0, Math.min(255, g));
-            b = Math.max(0, Math.min(255, b));
-            return '#' + ((r << 16) | (g << 8) | b).toString(16).padStart(6, '0');
-        }
-
-        // ==========================================
-        // SIREN SOUND TIMER
-        // ==========================================
-        let sirenTimer = 0;
-
-        function updateSiren(dt) {
-            if (wantedLevel >= 2) {
-                sirenTimer += dt;
-                if (sirenTimer > 90) {
-                    sirenTimer = 0;
-                    if (police.some(p => p.alertLevel === 1 && !p.stunned)) {
-                        playSirenSound();
-                    }
-                }
-            }
-        }
-
-        // ==========================================
-        // MAIN GAME UPDATE
-        // ==========================================
-        function gameUpdate(dt) {
-            const effectiveDt = dt * slowMotionFactor;
-
-            gameTime += effectiveDt / 60;
-            frameCount++;
-
-            updatePlayer(effectiveDt);
-            updateEntities(effectiveDt);
-            updateCamera(effectiveDt);
-            updateWeather(effectiveDt);
-            updateSiren(effectiveDt);
-
-            // Spawning
-            spawnPolice();
-            spawnObstacles();
-            spawnCoins();
-            spawnPowerups();
-            spawnBuildings();
-            spawnClouds();
-            spawnStreetLights();
-            spawnTrafficCars();
-
-            // Check achievements periodically
-            if (frameCount % 60 === 0) {
-                checkAchievements();
-            }
-
-            // Show achievement popups
-            if (frameCount % 120 === 0) {
-                showAchievementPopup();
-            }
-
-            // Update HUD
-            if (frameCount % 5 === 0) {
-                updateHUD();
-            }
-        }
-
-        // ==========================================
-        // MAIN GAME DRAW
-        // ==========================================
-        function gameDraw() {
-            ctx.save();
-            ctx.translate(cameraShakeX, cameraShakeY);
-
-            drawBackground();
-            drawClouds();
-            drawBuildings();
-            drawStreetLights();
-            drawRoad();
-            drawTrafficCars();
-            drawDroppedTraps();
-            drawObstacles();
-            drawCoins();
-            drawPowerups();
-            drawPolice();
-            drawPlayer();
-            drawHelicopters();
-            drawParticles();
-            drawFloatingTexts();
-            drawWeather();
-            drawScreenEffects();
-
-            ctx.restore();
-
-            drawMinimap();
-        }
-
-        // ==========================================
-        // MAIN GAME LOOP
-        // ==========================================
-        function gameLoop(timestamp) {
-            if (!lastTime) lastTime = timestamp;
-            deltaTime = Math.min((timestamp - lastTime) / 16.667, 3); // cap at 3x normal
-            lastTime = timestamp;
-
-            if (gameState === 'playing') {
-                gameUpdate(deltaTime);
-                gameDraw();
-            } else if (gameState === 'menu' || gameState === 'gameover') {
-                drawMenuBackground();
-            }
-
-            requestAnimationFrame(gameLoop);
-        }
-
-        // ==========================================
-        // MENU BACKGROUND ANIMATION
-        // ==========================================
-        let menuParticles = [];
-        function drawMenuBackground() {
-            ctx.fillStyle = '#0a0a1e';
-            ctx.fillRect(0, 0, W, H);
-
-            // Animated particles
-            if (menuParticles.length < 50) {
-                menuParticles.push({
-                    x: Math.random() * W,
-                    y: Math.random() * H,
-                    vx: (Math.random() - 0.5) * 1,
-                    vy: (Math.random() - 0.5) * 1,
-                    size: Math.random() * 3 + 1,
-                    color: `hsl(${Math.random() * 60 + 350}, 70%, 50%)`,
-                    alpha: Math.random() * 0.5 + 0.2
-                });
-            }
-
-            menuParticles.forEach(p => {
-                p.x += p.vx;
-                p.y += p.vy;
-                if (p.x < 0) p.x = W;
-                if (p.x > W) p.x = 0;
-                if (p.y < 0) p.y = H;
-                if (p.y > H) p.y = 0;
-
-                ctx.save();
-                ctx.globalAlpha = p.alpha;
-                ctx.fillStyle = p.color;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            });
-
-            // Siren sweep
-            const sweepX = W / 2 + Math.sin(Date.now() * 0.002) * W * 0.4;
-            ctx.save();
-            ctx.globalAlpha = 0.05;
-            const gradient = ctx.createRadialGradient(sweepX, H / 2, 0, sweepX, H / 2, 200);
-            gradient.addColorStop(0, Math.sin(Date.now() * 0.005) > 0 ? '#ff0000' : '#0000ff');
-            gradient.addColorStop(1, 'transparent');
-            ctx.fillStyle = gradient;
-            ctx.fillRect(0, 0, W, H);
-            ctx.restore();
-        }
-
-        // ==========================================
-        // GAME STATE FUNCTIONS
-        // ==========================================
-        function startGame() {
-            initAudio();
-            loadShopData();
-            loadAchievements();
-
-            hideAllScreens();
-            document.getElementById('menuScreen').style.display = 'none';
-            document.getElementById('gameUI').style.display = 'block';
-            document.getElementById('minimap').style.display = 'block';
-
-            // Check level unlocks
-            levels.forEach(l => {
-                if (l.unlockScore && highScore >= l.unlockScore) {
-                    l.unlocked = true;
-                }
-            });
-
-            initWorld();
-            gameState = 'playing';
-        }
-
-        function pauseGame() {
-            gameState = 'paused';
-            document.getElementById('pauseScreen').style.display = 'flex';
-        }
-
-        function resumeGame() {
-            gameState = 'playing';
-            document.getElementById('pauseScreen').style.display = 'none';
-            lastTime = 0;
-        }
-
-        function gameOver() {
-            gameState = 'gameover';
-            playGameOverSound();
 
-            // Calculate earnings
-            const 
+<div id="startScreen">
+  <h1>NEON ARENA</h1>
+  <p>WASD - Move | Mouse - Look | Click - Shoot | Space - Jump</p>
+  <p>Destroy enemies to score points. Survive as long as you can!</p>
+  <button id="startBtn" onclick="startGame()">PLAY</button>
+</div>
+
+<div id="gameOver">
+  <h2>GAME OVER</h2>
+  <p>Score: <span id="finalScore">0</span></p>
+  <p>Wave: <span id="finalWave">1</span></p>
+  <button id="restartBtn" onclick="restartGame()">PLAY AGAIN</button>
+</div>
+
+<div id="ui">
+  <div id="scoreText">Score: 0</div>
+  <div id="healthText">Health: 100</div>
+  <div id="waveText">Wave: 1</div>
+  <div id="ammoText">Ammo: 30</div>
+</div>
+<div id="crosshair"></div>
+
+<canvas id="c"></canvas>
+
+<script>
+// ============ GL SETUP ============
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  gl.viewport(0, 0, W, H);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ============ SHADERS ============
+function createShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(s));
+    return null;
+  }
+  return s;
+}
+
+function createProgram(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, createShader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, createShader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(p));
+    return null;
+  }
+  return p;
+}
+
+const VS = `
+attribute vec3 aPos;
+attribute vec3 aNorm;
+uniform mat4 uMVP;
+uniform mat4 uModel;
+uniform vec3 uColor;
+varying vec3 vColor;
+varying vec3 vNorm;
+varying vec3 vWorldPos;
+void main() {
+  gl_Position = uMVP * vec4(aPos, 1.0);
+  vNorm = mat3(uModel) * aNorm;
+  vWorldPos = (uModel * vec4(aPos, 1.0)).xyz;
+  vColor = uColor;
+}`;
+
+const FS = `
+precision mediump float;
+varying vec3 vColor;
+varying vec3 vNorm;
+varying vec3 vWorldPos;
+uniform vec3 uLightPos;
+uniform float uEmissive;
+uniform float uFog;
+void main() {
+  vec3 n = normalize(vNorm);
+  vec3 l = normalize(uLightPos - vWorldPos);
+  float diff = max(dot(n, l), 0.0) * 0.7;
+  float amb = 0.3;
+  vec3 col = vColor * (amb + diff);
+  col = mix(col, vColor, uEmissive);
+  if(uFog > 0.0) {
+    float d = length(vWorldPos);
+    float fog = clamp(d / 120.0, 0.0, 1.0);
+    col = mix(col, vec3(0.02, 0.0, 0.05), fog);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const prog = createProgram(VS, FS);
+const aPos = gl.getAttribLocation(prog, 'aPos');
+const aNorm = gl.getAttribLocation(prog, 'aNorm');
+const uMVP = gl.getUniformLocation(prog, 'uMVP');
+const uModel = gl.getUniformLocation(prog, 'uModel');
+const uColor = gl.getUniformLocation(prog, 'uColor');
+const uLightPos = gl.getUniformLocation(prog, 'uLightPos');
+const uEmissive = gl.getUniformLocation(prog, 'uEmissive');
+const uFog = gl.getUniformLocation(prog, 'uFog');
+
+gl.useProgram(prog);
+gl.enable(gl.DEPTH_TEST);
+gl.enable(gl.CULL_FACE);
+gl.clearColor(0.02, 0.0, 0.05, 1.0);
+
+// ============ MATH ============
+function mat4() { return new Float32Array(16); }
+function identity(m) {
+  m.fill(0); m[0]=m[5]=m[10]=m[15]=1; return m;
+}
+function perspective(fov, asp, n, f) {
+  const m = mat4();
+  const t = Math.tan(fov/2);
+  m[0]=1/(asp*t); m[5]=1/t; m[10]=-(f+n)/(f-n);
+  m[11]=-1; m[14]=-2*f*n/(f-n);
+  return m;
+}
+function multiply(a, b) {
+  const r = mat4();
+  for(let i=0;i<4;i++) for(let j=0;j<4;j++) {
+    let s=0; for(let k=0;k<4;k++) s+=a[i+k*4]*b[k+j*4]; r[i+j*4]=s;
+  }
+  return r;
+}
+function translate(m, x, y, z) {
+  const t = mat4(); identity(t);
+  t[12]=x; t[13]=y; t[14]=z;
+  return multiply(m, t);
+}
+function scale(m, x, y, z) {
+  const s = mat4(); identity(s);
+  s[0]=x; s[5]=y; s[10]=z;
+  return multiply(m, s);
+}
+function rotateY(m, a) {
+  const r = mat4(); identity(r);
+  r[0]=Math.cos(a); r[2]=Math.sin(a);
+  r[8]=-Math.sin(a); r[10]=Math.cos(a);
+  return multiply(m, r);
+}
+function rotateX(m, a) {
+  const r = mat4(); identity(r);
+  r[5]=Math.cos(a); r[6]=Math.sin(a);
+  r[9]=-Math.sin(a); r[10]=Math.cos(a);
+  return multiply(m, r);
+}
+function lookAt(eye, target, up) {
+  const m = mat4();
+  let zx=eye[0]-target[0], zy=eye[1]-target[1], zz=eye[2]-target[2];
+  let zl=Math.sqrt(zx*zx+zy*zy+zz*zz); zx/=zl; zy/=zl; zz/=zl;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+  let xl=Math.sqrt(xx*xx+xy*xy+xz*xz); xx/=xl; xy/=xl; xz/=xl;
+  let yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  m[0]=xx;m[1]=yx;m[2]=zx;m[3]=0;
+  m[4]=xy;m[5]=yy;m[6]=zy;m[7]=0;
+  m[8]=xz;m[9]=yz;m[10]=zz;m[11]=0;
+  m[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+  m[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+  m[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+  m[15]=1;
+  return m;
+}
+
+// ============ MESH GEN ============
+function createBuffer(data) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  return b;
+}
+
+function createIndexBuffer(data) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(data), gl.STATIC_DRAW);
+  return b;
+}
+
+function makeCube() {
+  const v = [
+    // pos          // norm
+    -1,-1, 1,  0, 0, 1,   1,-1, 1,  0, 0, 1,   1, 1, 1,  0, 0, 1,  -1, 1, 1,  0, 0, 1,
+    -1,-1,-1,  0, 0,-1,  -1, 1,-1,  0, 0,-1,   1, 1,-1,  0, 0,-1,   1,-1,-1,  0, 0,-1,
+    -1, 1,-1,  0, 1, 0,  -1, 1, 1,  0, 1, 0,   1, 1, 1,  0, 1, 0,   1, 1,-1,  0, 1, 0,
+    -1,-1,-1,  0,-1, 0,   1,-1,-1,  0,-1, 0,   1,-1, 1,  0,-1, 0,  -1,-1, 1,  0,-1, 0,
+     1,-1,-1,  1, 0, 0,   1, 1,-1,  1, 0, 0,   1, 1, 1,  1, 0, 0,   1,-1, 1,  1, 0, 0,
+    -1,-1,-1, -1, 0, 0,  -1,-1, 1, -1, 0, 0,  -1, 1, 1, -1, 0, 0,  -1, 1,-1, -1, 0, 0,
+  ];
+  const idx = [];
+  for(let i=0;i<6;i++) {
+    const o=i*4;
+    idx.push(o,o+1,o+2, o,o+2,o+3);
+  }
+  return { vbo: createBuffer(v), ibo: createIndexBuffer(idx), count: 36 };
+}
+
+function makeSphere(seg) {
+  const verts = [], idx = [];
+  for(let y=0;y<=seg;y++) {
+    const v = y/seg, phi = v*Math.PI;
+    for(let x=0;x<=seg;x++) {
+      const u = x/seg, theta = u*Math.PI*2;
+      const nx = Math.sin(phi)*Math.cos(theta);
+      const ny = Math.cos(phi);
+      const nz = Math.sin(phi)*Math.sin(theta);
+      verts.push(nx, ny, nz, nx, ny, nz);
+    }
+  }
+  for(let y=0;y<seg;y++) for(let x=0;x<seg;x++) {
+    const a=y*(seg+1)+x, b=a+seg+1;
+    idx.push(a,b,a+1, b,b+1,a+1);
+  }
+  return { vbo: createBuffer(verts), ibo: createIndexBuffer(idx), count: idx.length };
+}
+
+function makePlane() {
+  const s = 60;
+  const v = [
+    -s, 0, -s,  0,1,0,   s, 0, -s,  0,1,0,   s, 0, s,  0,1,0,  -s, 0, s,  0,1,0
+  ];
+  const idx = [0,1,2, 0,2,3];
+  return { vbo: createBuffer(v), ibo: createIndexBuffer(idx), count: 6 };
+}
+
+const cube = makeCube();
+const sphere = makeSphere(12);
+const plane = makePlane();
+
+function drawMesh(mesh, modelMat, color, emissive) {
+  const mvp = multiply(vpMatrix, modelMat);
+  gl.uniformMatrix4fv(uMVP, false, mvp);
+  gl.uniformMatrix4fv(uModel, false, modelMat);
+  gl.uniform3fv(uColor, color);
+  gl.uniform1f(uEmissive, emissive || 0);
+  gl.uniform1f(uFog, 1.0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+  gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 24, 12);
+  gl.enableVertexAttribArray(aNorm);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ibo);
+  gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+}
+
+// ============ GAME STATE ============
+let playing = false;
+let score = 0, health = 100, wave = 1, ammo = 30;
+let camX = 0, camY = 2, camZ = 0;
+let camYaw = 0, camPitch = 0;
+let velY = 0, onGround = true;
+let enemies = [], bullets = [], particles = [], pickups = [];
+let waveTimer = 0, enemiesKilled = 0, enemiesPerWave = 5;
+let lastTime = 0, shootCooldown = 0;
+let muzzleFlash = 0;
+
+const keys = {};
+document.addEventListener('keydown', e => { keys[e.code] = true; if(e.code==='Space') e.preventDefault(); });
+document.addEventListener('keyup', e => keys[e.code] = false);
+
+let mouseDown = false;
+document.addEventListener('mousedown', () => { if(playing) { mouseDown = true; shoot(); } });
+document.addEventListener('mouseup', () => mouseDown = false);
+document.addEventListener('mousemove', e => {
+  if(!playing) return;
+  if(document.pointerLockElement === canvas) {
+    camYaw -= e.movementX * 0.002;
+    camPitch -= e.movementY * 0.002;
+    camPitch = Math.max(-1.4, Math.min(1.4, camPitch));
+  }
+});
+
+let vpMatrix;
+
+// ============ GAME FUNCTIONS ============
+function shoot() {
+  if(shootCooldown > 0 || ammo <= 0) return;
+  ammo--;
+  shootCooldown = 0.12;
+  muzzleFlash = 0.08;
+  const dx = -Math.sin(camYaw) * Math.cos(camPitch);
+  const dy = Math.sin(camPitch);
+  const dz = -Math.cos(camYaw) * Math.cos(camPitch);
+  bullets.push({
+    x: camX, y: camY, z: camZ,
+    dx: dx*80, dy: dy*80, dz: dz*80,
+    life: 2
+  });
+}
+
+function spawnEnemy() {
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 30 + Math.random() * 25;
+  const type = Math.random() < 0.3 ? 1 : 0; // 0=normal, 1=fast
+  enemies.push({
+    x: camX + Math.cos(angle) * dist,
+    y: type === 1 ? 1.5 : 1,
+    z: camZ + Math.sin(angle) * dist,
+    hp: type === 0 ? 2 : 1,
+    speed: type === 0 ? 4 + wave * 0.5 : 7 + wave * 0.5,
+    type: type,
+    sz: type === 0 ? 1 : 0.6,
+    hitTimer: 0,
+    bobPhase: Math.random() * Math.PI * 2
+  });
+}
+
+function spawnParticles(x, y, z, color, count) {
+  for(let i = 0; i < count; i++) {
+    particles.push({
+      x, y, z,
+      dx: (Math.random()-0.5)*15,
+      dy: Math.random()*10,
+      dz: (Math.random()-0.5)*15,
+      life: 0.5 + Math.random() * 0.5,
+      color: color,
+      sz: 0.1 + Math.random() * 0.2
+    });
+  }
+}
+
+function spawnPickup(x, z) {
+  if(Math.random() < 0.4) {
+    pickups.push({
+      x, y: 1, z,
+      type: Math.random() < 0.5 ? 'health' : 'ammo',
+      life: 10,
+      bobPhase: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function resetGame() {
+  score = 0; health = 100; wave = 1; ammo = 30;
+  camX = 0; camY = 2; camZ = 0;
+  camYaw = 0; camPitch = 0;
+  velY = 0; onGround = true;
+  enemies = []; bullets = []; particles = []; pickups = [];
+  waveTimer = 2; enemiesKilled = 0; enemiesPerWave = 5;
+  shootCooldown = 0;
+}
+
+function startGame() {
+  document.getElementById('startScreen').style.display = 'none';
+  resetGame();
+  playing = true;
+  canvas.requestPointerLock();
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+function restartGame() {
+  document.getElementById('gameOver').style.display = 'none';
+  resetGame();
+  playing = true;
+  canvas.requestPointerLock();
+}
+
+function gameOver() {
+  playing = false;
+  document.exitPointerLock();
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalWave').textContent = wave;
+  document.getElementById('gameOver').style.display = 'flex';
+}
+
+canvas.addEventListener('click', () => {
+  if(playing && document.pointerLockElement !== canvas) {
+    canvas.requestPointerLock();
+  }
+});
+
+// ============ UPDATE ============
+function update(dt) {
+  if(!playing) return;
+  dt = Math.min(dt, 0.05);
+
+  // Movement
+  const speed = 10;
+  let mx = 0, mz = 0;
+  if(keys['KeyW']) { mx -= Math.sin(camYaw); mz -= Math.cos(camYaw); }
+  if(keys['KeyS']) { mx += Math.sin(camYaw); mz += Math.cos(camYaw); }
+  if(keys['KeyA']) { mx -= Math.cos(camYaw); mz += Math.sin(camYaw); }
+  if(keys['KeyD']) { mx += Math.cos(camYaw); mz -= Math.sin(camYaw); }
+  const ml = Math.sqrt(mx*mx+mz*mz);
+  if(ml > 0) { mx/=ml; mz/=ml; }
+  camX += mx * speed * dt;
+  camZ += mz * speed * dt;
+
+  // Boundary
+  const bound = 55;
+  camX = Math.max(-bound, Math.min(bound, camX));
+  camZ = Math.max(-bound, Math.min(bound, camZ));
+
+  // Jump
+  if(keys['Space'] && onGround) { velY = 10; onGround = false; }
+  velY -= 25 * dt;
+  camY += velY * dt;
+  if(camY <= 2) { camY = 2; velY = 0; onGround = true; }
+
+  // Shoot cooldown
+  shootCooldown -= dt;
+  muzzleFlash -= dt;
+  if(mouseDown && shootCooldown <= 0 && ammo > 0) shoot();
+
+  // Wave
+  waveTimer -= dt;
+  if(waveTimer <= 0 && enemies.length < enemiesPerWave) {
+    spawnEnemy();
+    waveTimer = Math.max(0.3, 2 - wave * 0.15);
+  }
+  if(enemiesKilled >= enemiesPerWave && enemies.length === 0) {
+    wave++;
+    enemiesPerWave = 5 + wave * 2;
+    enemiesKilled = 0;
+    ammo = Math.min(ammo + 15, 60);
+    waveTimer = 3;
+  }
+
+  // Update bullets
+  for(let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.x += b.dx * dt;
+    b.y += b.dy * dt;
+    b.z += b.dz * dt;
+    b.life -= dt;
+    if(b.life <= 0 || b.y < 0 || Math.abs(b.x) > 70 || Math.abs(b.z) > 70) {
+      bullets.splice(i, 1);
+      continue;
+    }
+    // Hit enemies
+    for(let j = enemies.length - 1; j >= 0; j--) {
+      const e = enemies[j];
+      const dx = b.x - e.x, dy = b.y - e.y, dz = b.z - e.z;
+      if(dx*dx + dy*dy + dz*dz < e.sz * e.sz * 2) {
+        e.hp--;
+        e.hitTimer = 0.1;
+        spawnParticles(e.x, e.y, e.z, [1, 0.5, 0], 5);
+        bullets.splice(i, 1);
+        if(e.hp <= 0) {
+          score += e.type === 0 ? 100 : 150;
+          spawnParticles(e.x, e.y, e.z, e.type === 0 ? [1,0,0.3] : [0,1,0.5], 15);
+          spawnPickup(e.x, e.z);
+          enemies.splice(j, 1);
+          enemiesKilled++;
+        }
+        break;
+      }
+    }
+  }
+
+  // Update enemies
+  for(let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    const dx = camX - e.x, dz = camZ - e.z;
+    const dl = Math.sqrt(dx*dx + dz*dz);
+    if(dl > 0.5) {
+      e.x += (dx/dl) * e.speed * dt;
+      e.z += (dz/dl) * e.speed * dt;
+    }
+    e.bobPhase += dt * 5;
+    e.hitTimer -= dt;
+    // Hit player
+    if(dl < 1.5) {
+      health -= 20 * dt;
+      if(health <= 0) { health = 0; gameOver(); return; }
+    }
+  }
+
+  // Update particles
+  for(let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.dx * dt;
+    p.y += p.dy * dt;
+    p.z += p.dz * dt;
+    p.dy -= 15 * dt;
+    p.life -= dt;
+    if(p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Update pickups
+  for(let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i];
+    p.life -= dt;
+    p.bobPhase += dt * 3;
+    const dx = camX - p.x, dz = camZ - p.z;
+    if(dx*dx + dz*dz < 4) {
+      if(p.type === 'health') health = Math.min(100, health + 25);
+      else ammo = Math.min(60, ammo + 10);
+      spawnParticles(p.x, p.y, p.z, p.type === 'health' ? [0,1,0] : [1,1,0], 8);
+      pickups.splice(i, 1);
+      continue;
+    }
+    if(p.life <= 0) pickups.splice(i, 1);
+  }
+
+  // UI
+  document.getElementById('scoreText').textContent = 'Score: ' + score;
+  document.getElementById('healthText').textContent = 'Health: ' + Math.ceil(health);
+  document.getElementById('waveText').textContent = 'Wave: ' + wave;
+  document.getElementById('ammoText').textContent = 'Ammo: ' + ammo;
+}
+
+// ============ RENDER ============
+function render(time) {
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  const proj = perspective(1.2, W/H, 0.1, 200);
+
+  const fwdX = -Math.sin(camYaw) * Math.cos(camPitch);
+  const fwdY = Math.sin(camPitch);
+  const fwdZ = -Math.cos(camYaw) * Math.cos(camPitch);
+  const view = lookAt(
+    [camX, camY, camZ],
+    [camX + fwdX, camY + fwdY, camZ + fwdZ],
+    [0, 1, 0]
+  );
+  vpMatrix = multiply(proj, view);
+
+  gl.uniform3f(uLightPos, camX, camY + 20, camZ);
+
+  // Floor - grid pattern using multiple tiles
+  const floorModel = identity(mat4());
+  drawMesh(plane, floorModel, [0.05, 0.05, 0.12], 0);
+
+  // Grid lines on floor
+  for(let i = -60; i <= 60; i += 6) {
+    let m = identity(mat4());
+    m = translate(m, i, 0.02, 0);
+    m = scale(m, 0.03, 0.03, 60);
+    drawMesh(cube, m, [0.0, 0.15, 0.3], 0.6);
+
+    m = identity(mat4());
+    m = translate(m, 0, 0.02, i);
+    m = scale(m, 60, 0.03, 0.03);
+    drawMesh(cube, m, [0.0, 0.15, 0.3], 0.6);
+  }
+
+  // Arena walls
+  const wallColor = [0.1, 0.0, 0.2];
+  const wallGlow = [0.2, 0.0, 0.8];
+  for(let side = 0; side < 4; side++) {
+    let m = identity(mat4());
+    const wx = side === 0 ? -60 : side === 1 ? 60 : 0;
+    const wz = side === 2 ? -60 : side === 3 ? 60 : 0;
+    m = translate(m, wx, 4, wz);
+    if(side < 2) m = scale(m, 0.5, 4, 60);
+    else m = scale(m, 60, 4, 0.5);
+    drawMesh(cube, m, wallColor, 0.1);
+
+    // Wall trim glow
+    m = identity(mat4());
+    m = translate(m, wx, 8.1, wz);
+    if(side < 2) m = scale(m, 0.6, 0.15, 60);
+    else m = scale(m, 60, 0.15, 0.6);
+    drawMesh(cube, m, wallGlow, 0.9);
+  }
+
+  // Pillars
+  for(let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4;
+    const px = Math.cos(angle) * 35;
+    const pz = Math.sin(angle) * 35;
+    let m = identity(mat4());
+    m = translate(m, px, 4, pz);
+    m = scale(m, 1, 4, 1);
+    drawMesh(cube, m, [0.08, 0.06, 0.15], 0);
+
+    // Pillar top glow
+    m = identity(mat4());
+    m = translate(m, px, 8.5, pz);
+    m = scale(m, 0.5, 0.5, 0.5);
+    drawMesh(sphere, m, [0.3, 0.1, 1.0], 0.8);
+  }
+
+  // Enemies
+  for(const e of enemies) {
+    const bob = Math.sin(e.bobPhase) * 0.3;
+    let m = identity(mat4());
+    m = translate(m, e.x, e.y + bob, e.z);
+
+    // Face player
+    const ang = Math.atan2(camX - e.x, camZ - e.z);
+    m = rotateY(m, ang);
+    m = scale(m, e.sz, e.sz, e.sz);
+
+    const isHit = e.hitTimer > 0;
+    if(e.type === 0) {
+      // Normal enemy - red cube
+      drawMesh(cube, m, isHit ? [1,1,1] : [0.9, 0.1, 0.15], isHit ? 1 : 0.4);
+      // Eyes
+      let me = identity(mat4());
+      me = translate(me, e.x, e.y + bob + 0.3*e.sz, e.z);
+      me = rotateY(me, ang);
+      me = translate(me, 0.3*e.sz, 0, -e.sz-0.01);
+      me = scale(me, 0.15, 0.15, 0.05);
+      drawMesh(cube, me, [1,1,0], 1);
+      me = identity(mat4());
+      me = translate(me, e.x, e.y + bob + 0.3*e.sz, e.z);
+      me = rotateY(me, ang);
+      me = translate(me, -0.3*e.sz, 0, -e.sz-0.01);
+      me = scale(me, 0.15, 0.15, 0.05);
+      drawMesh(cube, me, [1,1,0], 1);
+    } else {
+      // Fast enemy - green sphere
+      drawMesh(sphere, m, isHit ? [1,1,1] : [0.1, 0.9, 0.3], isHit ? 1 : 0.5);
+    }
+
+    // Health bar
+    if(e.type === 0 && e.hp < 2) {
+      let mh = identity(mat4());
+      mh = translate(mh, e.x, e.y + bob + e.sz + 0.6, e.z);
+      mh = rotateY(mh, ang);
+      mh = scale(mh, 0.5 * (e.hp / 2), 0.08, 0.05);
+      drawMesh(cube, mh, [0,1,0], 0.8);
+    }
+  }
+
+  // Bullets
+  for(const b of bullets) {
+    let m = identity(mat4());
+    m = translate(m, b.x, b.y, b.z);
+    m = scale(m, 0.1, 0.1, 0.1);
+    drawMesh(sphere, m, [0, 1, 1], 1);
+
+    // Bullet trail
+    m = identity(mat4());
+    m = translate(m, b.x - b.dx*0.005, b.y - b.dy*0.005, b.z - b.dz*0.005);
+    m = scale(m, 0.05, 0.05, 0.3);
+    drawMesh(cube, m, [0, 0.5, 1], 0.8);
+  }
+
+  // Particles
+  for(const p of particles) {
+    let m = identity(mat4());
+    m = translate(m, p.x, Math.max(0.1, p.y), p.z);
+    m = scale(m, p.sz * p.life, p.sz * p.life, p.sz * p.life);
+    drawMesh(cube, m, p.color, 0.9);
+  }
+
+  // Pickups
+  for(const p of pickups) {
+    const bob = Math.sin(p.bobPhase) * 0.3 + 1.2;
+    let m = identity(mat4());
+    m = translate(m, p.x, bob, p.z);
+    m = rotateY(m, time * 0.002);
+    m = scale(m, 0.4, 0.4, 0.4);
+    const color = p.type === 'health' ? [0, 1, 0.3] : [1, 1, 0];
+    drawMesh(p.type === 'health' ? sphere : cube, m, color, 0.7);
+
+    // Glow ring
+    m = identity(mat4());
+    m = translate(m, p.x, 0.05, p.z);
+    m = scale(m, 0.8, 0.03, 0.8);
+    drawMesh(sphere, m, color, 0.5);
+  }
+
+  // Muzzle flash
+  if(muzzleFlash > 0) {
+    const fd = 1.2;
+    let m = identity(mat4());
+    m = translate(m, 
+      camX + fwdX * fd + Math.cos(camYaw) * 0.3, 
+      camY + fwdY * fd - 0.2, 
+      camZ + fwdZ * fd - Math.sin(camYaw) * 0.3
+    );
+    m = scale(m, 0.1, 0.1, 0.1);
+    drawMesh(sphere, m, [1, 0.9, 0.3], 1);
+  }
+
+  // Gun model (simple)
+  {
+    let m = identity(mat4());
+    const rx = Math.cos(camYaw) * 0.35;
+    const rz = -Math.sin(camYaw) * 0.35;
+    m = translate(m,
+      camX + fwdX * 0.8 + rx,
+      camY + fwdY * 0.8 - 0.35,
+      camZ + fwdZ * 0.8 + rz
+    );
+    m = rotateY(m, camYaw);
+    m = scale(m, 0.06, 0.06, 0.3);
+    drawMesh(cube, m, [0.3, 0.3, 0.35], 0.1);
+  }
+}
+
+// ============ GAME LOOP ============
+function gameLoop(time) {
+  if(!playing) return;
+  const dt = Math.min((time - lastTime) / 1000, 0.05);
+  lastTime = time;
+  update(dt);
+  render(time);
+  requestAnimationFrame(gameLoop);
+}
+
+// Start rendering even before game starts (for background)
+function preRender() {
+  if(playing) return;
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  requestAnimationFrame(preRender);
+}
+preRender();
+</script>
+</body>
+</html>
